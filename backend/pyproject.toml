@@ -5,9 +5,12 @@ requires-python = "==3.14.*"
 dependencies = [
     "celery==5.7.0",
     "django==6.1.4",
+    "django-pg-zero-downtime-migrations==0.20",
     "djangorestframework==3.18.3",
     "drf-spectacular==0.30.0",
     "gunicorn==27.0.1",
+    # Needed by Celery's Redis transport, which does not declare it.
+    "packaging==26.4",
     "psycopg[binary,pool]==3.3.10",
     "redis==8.2.1",
 ]
@@ -46,7 +49,7 @@ cache_dir = "/tmp/mypy"
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 
 [[tool.mypy.overrides]]
-module = ["celery.*"]
+module = ["celery.*", "django_zero_downtime_migrations.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

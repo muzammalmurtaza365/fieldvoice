@@ -46,7 +46,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.postgresql",
+        "ENGINE": "django_zero_downtime_migrations.backends.postgres",
         "NAME": required("POSTGRES_DB"),
         "USER": required("POSTGRES_USER"),
         "PASSWORD": DATABASE_PASSWORD,
@@ -54,9 +54,24 @@ DATABASES = {
         "PORT": os.environ.get("POSTGRES_PORT", "5432"),
         "CONN_MAX_AGE": 60,
         "CONN_HEALTH_CHECKS": True,
-        "OPTIONS": {"connect_timeout": 3},
+        "OPTIONS": {
+            "connect_timeout": 3,
+            # One stuck query or forgotten transaction must not hold locks for long.
+            "options": "-c statement_timeout=30s -c idle_in_transaction_session_timeout=60s",
+        },
     }
 }
+# A migration waits at most this long for a lock, then gives up and is retried by the deploy.
+# Queries queue behind a waiting ALTER TABLE, so a long wait would be an outage.
+ZERO_DOWNTIME_MIGRATIONS_LOCK_TIMEOUT = "1s"
+ZERO_DOWNTIME_MIGRATIONS_STATEMENT_TIMEOUT = "2s"
+ZERO_DOWNTIME_MIGRATIONS_FLEXIBLE_STATEMENT_TIMEOUT = True
+ZERO_DOWNTIME_MIGRATIONS_RAISE_FOR_UNSAFE = True
+# Lets a migration that stopped halfway be run again. Tests turn it off, as its docs advise.
+ZERO_DOWNTIME_MIGRATIONS_IDEMPOTENT_SQL = (
+    os.environ.get("MIGRATIONS_IDEMPOTENT", "true").lower() == "true"
+)
+
 REDIS_URL = required("REDIS_URL")
 
 AUTH_USER_MODEL = "accounts.User"

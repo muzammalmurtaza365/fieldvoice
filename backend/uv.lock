@@ -330,6 +330,18 @@ wheels = [
 ]
 
 [[package]]
+name = "django-pg-zero-downtime-migrations"
+version = "0.20"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/d0/c3/c91b44a81b84b10139776db1f3d7d442c98e4492e55eb88a825f9ee1f0a2/django_pg_zero_downtime_migrations-0.20.tar.gz", hash = "sha256:65e169c3c4e5e0c54b67f3631017e7a799dbb4257c616cc50b1d4b2d5888f28b", size = 32006, upload-time = "2026-08-26T23:25:37.555Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/28/98/f8c9de8a4db86a0da55d2ee859e59af1c28a0ee5f3b526e43b7bf3b7d20c/django_pg_zero_downtime_migrations-0.20-py3-none-any.whl", hash = "sha256:9d71c2137d81ac4f9853ed4b67d1a9b163588bc0314d37bd18d1d52a8e92656b", size = 23073, upload-time = "2026-08-26T23:25:36.587Z" },
+]
+
+[[package]]
 name = "django-stubs"
 version = "6.1.3"
 source = { registry = "https://pypi.org/simple" }
@@ -407,9 +419,11 @@ source = { virtual = "." }
 dependencies = [
     { name = "celery" },
     { name = "django" },
+    { name = "django-pg-zero-downtime-migrations" },
     { name = "djangorestframework" },
     { name = "drf-spectacular" },
     { name = "gunicorn" },
+    { name = "packaging" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "redis" },
 ]
@@ -430,9 +444,11 @@ dev = [
 requires-dist = [
     { name = "celery", specifier = "==5.7.0" },
     { name = "django", specifier = "==6.1.4" },
+    { name = "django-pg-zero-downtime-migrations", specifier = "==0.20" },
     { name = "djangorestframework", specifier = "==3.18.3" },
     { name = "drf-spectacular", specifier = "==0.30.0" },
     { name = "gunicorn", specifier = "==27.0.1" },
+    { name = "packaging", specifier = "==26.4" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = "==3.3.10" },
     { name = "redis", specifier = "==8.2.1" },
 ]
