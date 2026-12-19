@@ -1,0 +1,67 @@
+openapi: 3.0.3
+info:
+  title: FieldVoice API
+  version: '1'
+paths:
+  /healthz:
+    get:
+      operationId: healthz
+      description: The process is alive. Checks no dependencies, so an outage does
+        not cause restarts.
+      tags:
+      - healthz
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+  /readyz:
+    get:
+      operationId: readyz
+      description: This release can serve traffic.
+      tags:
+      - readyz
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+          description: ''
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        version:
+          type: string
+      required:
+      - version
+    Ready:
+      type: object
+      properties:
+        ready:
+          type: boolean
+        version:
+          type: string
+        database:
+          type: boolean
+        redis:
+          type: boolean
+      required:
+      - database
+      - ready
+      - redis
+      - version
