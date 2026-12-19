@@ -27,3 +27,33 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/check.sh ${{ matrix.group }}
+
+  previous-release:
+    name: previous release on the new schema
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: scripts/check_previous_release.sh "origin/$BASE"
+        env:
+          BASE: ${{ github.base_ref }}
+
+  # The production images and deploy scripts, under constant traffic.
+  rehearsal:
+    name: release rehearsal ${{ matrix.scenario }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: deploy/rehearsal/run.sh build
+      - run: deploy/rehearsal/run.sh ${{ matrix.scenario }}

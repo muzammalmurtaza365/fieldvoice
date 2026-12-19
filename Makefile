@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down logs check contract
+.PHONY: help up down logs check contract rehearse
 
 help: ## Show the commands
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -19,6 +19,10 @@ logs: ## Follow the logs
 
 check: ## Run every check that CI runs
 	scripts/check.sh
+
+rehearse: ## Try risky releases and rollbacks under traffic (slow)
+	deploy/rehearsal/run.sh build
+	for n in 1 2 3 4 5 6; do deploy/rehearsal/run.sh $$n || exit 1; done
 
 contract: .env ## Regenerate the OpenAPI schema and the web client types
 	docker compose build --quiet api web

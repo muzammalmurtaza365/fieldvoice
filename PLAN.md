@@ -55,7 +55,7 @@ Versions were checked on PyPI on 2026-12-18.
 | Database | PostgreSQL 18 |
 | Analytics | BigQuery, through `google-cloud-bigquery` 3.47 |
 | Infrastructure | Terraform 1.17, run from its Docker Hub image |
-| Migration safety | django-pg-zero-downtime-migrations 0.20 (runtime locks), django-migration-linter 7.0 (CI) |
+| Migration safety | django-pg-zero-downtime-migrations 0.20 (runtime locks) and our own `check_migrations` (CI) |
 | Voice agent | livekit-agents 1.9.5, as a separate service |
 | Web | React, TypeScript strict, Vite, TanStack Query; API client generated from the OpenAPI schema |
 | Files | Cloud Storage for recordings, behind an interface |
@@ -108,18 +108,19 @@ Three rules hold the design together:
 | Add an index | `AddIndexConcurrently`, alone in a migration with `atomic = False` |
 | Add a check constraint | `AddConstraintNotValid`, then `ValidateConstraint` in a later migration |
 | Add a foreign key | Through the zero-downtime backend, which adds it NOT VALID and then validates |
-| Remove a column | Release 1: make it nullable or give it a `db_default`, and stop using it. Release 2: remove it from Django's state with `SeparateDatabaseAndState`. Release 3: drop it |
+| Remove a column | Release 1: make it nullable or give it a `db_default`, and stop using it. Release 2: `RemoveFieldFromState`. Release 3: `DropColumn` |
 | Rename a column or table | Do not. Add the new one, write both, backfill, switch reads, then remove the old one |
 | Change a type | Same as a rename, unless PostgreSQL can do it without rewriting the table |
-| Backfill data | A resumable batched command, never inside a migration |
+| Backfill data | A `Backfill`: batched, resumable, never inside a migration. It must also find rows that went stale during a rollback, and never copy from a column that is no longer written |
 
 **Enforcement**
 
 - The database backend sets `lock_timeout` and `statement_timeout`, and is configured to raise on unsafe operations.
-- CI runs `makemigrations --check` and the migration linter.
-- A migration that drops anything needs a `contract_reason` naming the release that stopped using it. A small CI check enforces this.
+- CI runs `makemigrations --check` and `check_migrations`, which bans raw SQL, renames and direct drops.
+- `DropColumn` names the migration that stopped using the column. Deploys and rollbacks refuse if the other release is older than that.
+- `make rehearse` runs risky releases and rollbacks under constant traffic, with the real images and scripts. See [deploy/RUNBOOK.md](deploy/RUNBOOK.md).
 - **CI runs the previous release's tests against the new schema.** This is the strongest check, because it proves the old release survives the migration rather than inferring it from the SQL.
-- A non-atomic migration holds one operation only, so a failure cannot leave it half applied. A failed concurrent index leaves an invalid index behind; document the drop-and-retry step.
+- Migrations do not run in a transaction, so one can stop halfway. Running it again skips finished steps and rebuilds an index left invalid.
 
 ## 6. Idempotency
 
@@ -179,7 +180,7 @@ Points that commonly break blue/green:
 | Job | Checks |
 |---|---|
 | backend | ruff, type check, pytest on real PostgreSQL and Redis |
-| migrations | missing migrations, linter, contract check, **previous release's tests on the new schema** |
+| migrations | missing migrations, safety rules, release rehearsals, **previous release's tests on the new schema** |
 | agent | unit tests and scripted interviews with fakes |
 | web | ESLint, type check, Vitest, build |
 | contract | OpenAPI schema and generated client are up to date; no breaking change to the agent API |
