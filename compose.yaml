@@ -1,0 +1,105 @@
+# Local development stack. Start it with `make up`.
+name: fieldvoice
+
+x-backend: &backend
+  build:
+    context: backend
+    target: dev
+  image: fieldvoice-backend:dev
+  environment:
+    APP_VERSION: ${APP_VERSION:?Run make up, which creates .env}
+    DJANGO_DEBUG: ${DJANGO_DEBUG:?}
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?}
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:?}
+    POSTGRES_HOST: db
+    POSTGRES_DB: ${POSTGRES_DB:?}
+    POSTGRES_USER: ${POSTGRES_USER:?}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    REDIS_URL: redis://redis:6379/0
+  volumes:
+    - ./backend:/app
+  init: true
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      # -h: during first setup PostgreSQL answers on the socket before it is really ready.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8.2.13-alpine
+    # noeviction: a full Redis must refuse new jobs, never silently drop queued ones.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:6380:6379"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    # watchfiles waits for file events; gunicorn --reload polls and keeps a CPU core busy.
+    command: ["watchfiles", "--filter", "python", "gunicorn config.wsgi --bind=0.0.0.0:8000 --threads=4 --access-logfile=-", "/app"]
+    ports: ["127.0.0.1:8100:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=5)"]
+      interval: 5s
+      timeout: 8s
+      retries: 12
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--concurrency=2"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+      start_interval: 5s
+
+  web:
+    build: web
+    image: fieldvoice-web:dev
+    environment:
+      API_URL: http://api:8000
+    ports: ["127.0.0.1:5174:5174"]
+    volumes:
+      - ./web/src:/app/src
+      - ./web/index.html:/app/index.html
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5174/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    init: true
+
+volumes:
+  db:
+  redis:
