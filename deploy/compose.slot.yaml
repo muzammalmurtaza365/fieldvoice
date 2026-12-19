@@ -1,0 +1,52 @@
+# One slot, blue or green. release.sh starts it as the project "<stack>-<slot>".
+x-backend: &backend
+  image: ${IMAGE_PREFIX}-backend:${TAG}
+  env_file: ["${ENV_FILE}"]
+  networks: [stack]
+  restart: unless-stopped
+  init: true
+
+services:
+  api:
+    <<: *backend
+    networks:
+      stack: { aliases: ["api-${SLOT}"] }
+    stop_grace_period: 40s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=5)"]
+      interval: 10s
+      timeout: 8s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--concurrency=2"]
+    # Longer than CELERY_TASK_TIME_LIMIT, so a running task can always finish.
+    stop_grace_period: 310s
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+      start_interval: 3s
+
+  web:
+    image: ${IMAGE_PREFIX}-web:${TAG}
+    networks:
+      stack: { aliases: ["web-${SLOT}"] }
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/release.txt"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+      start_interval: 1s
+
+networks:
+  stack:
+    name: ${STACK}
+    external: true

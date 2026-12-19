@@ -25,3 +25,8 @@ dist/
 *.tfplan
 
 .DS_Store
+
+# Deploy state: which slot is live, and the lock
+deploy/state/
+deploy/*.env
+!deploy/example.env

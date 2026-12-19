@@ -1,0 +1,48 @@
+# Long-lived services that both slots share. Deploys never restart these.
+# With Cloud SQL, leave out the "database" profile and point POSTGRES_HOST at it.
+services:
+  db:
+    profiles: [database]
+    image: postgres:18.7-alpine
+    env_file: ["${ENV_FILE}"]
+    volumes: ["db:/var/lib/postgresql"]
+    networks: [stack]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:8.2.13-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis:/data"]
+    networks: [stack]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 30
+
+  edge:
+    profiles: [edge]
+    image: nginx:1.30.9-alpine
+    ports: ["${EDGE_BIND:-127.0.0.1:8200}:8080"]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${STATE_DIR}/nginx:/etc/nginx/live:ro
+      - assets:/srv/assets:ro
+    networks: [stack]
+    restart: unless-stopped
+
+networks:
+  stack:
+    name: ${STACK}
+    external: true
+
+volumes:
+  db:
+  redis:
+  assets:
+    name: ${STACK}_assets
+    external: true

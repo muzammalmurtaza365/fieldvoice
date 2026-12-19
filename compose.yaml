@@ -83,7 +83,9 @@ services:
       start_interval: 5s
 
   web:
-    build: web
+    build:
+      context: web
+      target: dev
     image: fieldvoice-web:dev
     environment:
       API_URL: http://api:8000
