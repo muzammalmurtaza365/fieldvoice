@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { api } from "./api/client";
+import { api } from "../api/client";
 
 async function fetchReadiness() {
   const { data, error } = await api.GET("/readyz");
@@ -10,7 +10,8 @@ async function fetchReadiness() {
   return body;
 }
 
-export function App() {
+/** Release and dependency health, for whoever is on call. */
+export function Status() {
   const { data, isPending, isError } = useQuery({
     queryKey: ["readyz"],
     queryFn: fetchReadiness,
@@ -19,7 +20,7 @@ export function App() {
   });
 
   return (
-    <main>
+    <main className="narrow">
       <h1>FieldVoice</h1>
       <p>Voice interviews, with findings you can trace to a quote.</p>
       <section aria-label="System status" aria-live="polite">

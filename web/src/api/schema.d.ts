@@ -4,6 +4,137 @@
  */
 
 export interface paths {
+    "/api/p/v1/interviews/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What the participant sees: the latest attempt's turns. */
+        get: operations["interview_session"];
+        put?: never;
+        post: operations["interview_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/v1/interviews/{token}/opt-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Never contact me again. Works before, during or after the interview. */
+        post: operations["interview_opt_out"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/p/v1/interviews/{token}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["interview_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/csrf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Sets the CSRF cookie that the web app sends back in X-CSRFToken. */
+        get: operations["auth_csrf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auth_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth_sign_in"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth_sign_out"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/sign-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth_sign_up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs": {
         parameters: {
             query?: never;
@@ -54,6 +185,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orgs/{org_id}/studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["studies_list"];
+        put?: never;
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        post: operations["studies_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["studies_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        patch: operations["studies_update"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        post: operations["studies_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["answers_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["findings_retrieve"];
+        put?: never;
+        /** @description Analyse the completed interviews. Asking twice for the same answers does nothing. */
+        post: operations["findings_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/interviews/{interview_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["interviews_transcript"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["participants_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/participants/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        post: operations["participants_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        post: operations["studies_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description AI-suggested questions. Nothing is saved: the researcher adds the ones they want. */
+        post: operations["studies_suggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -92,8 +396,74 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AnalysisStarted: {
+            status: string;
+        };
+        /** @description A question in the builder. A missing id gets one, so answers stay linked to it. */
+        DraftQuestion: {
+            text: string;
+            kind: components["schemas"]["KindEnum"];
+            options?: string[];
+            id?: string;
+            follow_ups?: number;
+        };
+        /** @description A question in the builder. A missing id gets one, so answers stay linked to it. */
+        DraftQuestionRequest: {
+            text: string;
+            kind: components["schemas"]["KindEnum"];
+            options?: string[];
+            id?: string;
+            follow_ups?: number;
+        };
+        Evidence: {
+            quote: string;
+            /** Format: uuid */
+            interview_id: string;
+            turn_sequence: number;
+        };
+        Findings: {
+            status: string | null;
+            interview_count: number;
+            hidden_small_groups: number;
+            questions: components["schemas"]["DraftQuestion"][];
+            themes: components["schemas"]["Theme"][];
+            scales: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            choices: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+        };
         Health: {
             version: string;
+        };
+        ImportResult: {
+            created: number;
+            already_known: number;
+            invited: number;
+            skipped: components["schemas"]["SkippedRow"][];
+        };
+        /**
+         * @description * `open` - open
+         *     * `scale` - scale
+         *     * `choice` - choice
+         * @enum {string}
+         */
+        KindEnum: "open" | "scale" | "choice";
+        Me: {
+            /** Format: email */
+            email: string;
+            organizations: components["schemas"]["MeOrganization"][];
+        };
+        MeOrganization: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            role: string;
         };
         Membership: {
             /** Format: uuid */
@@ -112,11 +482,44 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        OrganizationRequest: {
+            name: string;
+        };
+        ParticipantImportRequest: {
+            /** Format: binary */
+            file: string;
+            /**
+             * @description for local numbers
+             * @default US
+             */
+            region: string;
+        };
+        PatchedStudyRequest: {
+            title?: string;
+            goal?: string;
+            audience?: string;
+            draft_questions?: components["schemas"]["DraftQuestionRequest"][];
+            consent_text?: string;
+        };
+        Question: {
+            text: string;
+            kind: components["schemas"]["KindEnum"];
+            options?: string[];
+        };
         Ready: {
             ready: boolean;
             version: string;
             database: boolean;
             redis: boolean;
+        };
+        Reply: {
+            ended: boolean;
+            turns: components["schemas"]["Turn"][];
+        };
+        ReplyRequestRequest: {
+            /** @description the last turn you have seen */
+            after: number;
+            text: string;
         };
         /**
          * @description * `owner` - Owner
@@ -124,6 +527,115 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "member";
+        Session: {
+            organization: string;
+            study: string;
+            status: string;
+            ended: boolean;
+            turns: components["schemas"]["Turn"][];
+        };
+        SignInRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        SignUpRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+            organization: string;
+        };
+        SkippedRow: {
+            line: number;
+            reason: string;
+        };
+        /**
+         * @description * `agent` - Agent
+         *     * `participant` - Participant
+         * @enum {string}
+         */
+        SpeakerEnum: "agent" | "participant";
+        /**
+         * @description * `draft` - Draft
+         *     * `live` - Live
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        StatusEnum: "draft" | "live" | "closed";
+        Study: {
+            /** Format: uuid */
+            readonly id: string;
+            title: string;
+            goal?: string;
+            audience?: string;
+            draft_questions?: components["schemas"]["DraftQuestion"][];
+            consent_text?: string;
+            readonly status: components["schemas"]["StatusEnum"];
+            readonly version: number | null;
+            readonly counts: {
+                [key: string]: number;
+            };
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        StudyParticipant: {
+            /** Format: uuid */
+            interview_id: string;
+            /** Format: uuid */
+            participant_id: string;
+            name: string;
+            external_ref: string;
+            status: string;
+            link: string;
+            /** Format: date-time */
+            started_at: string | null;
+            /** Format: date-time */
+            ended_at: string | null;
+        };
+        StudyRequest: {
+            title: string;
+            goal?: string;
+            audience?: string;
+            draft_questions?: components["schemas"]["DraftQuestionRequest"][];
+            consent_text?: string;
+        };
+        StudyVersion: {
+            /** Format: uuid */
+            readonly id: string;
+            number: number;
+            readonly questions: components["schemas"]["DraftQuestion"][];
+            consent_text: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        SuggestionRequestRequest: {
+            /** @default 5 */
+            count: number;
+        };
+        Theme: {
+            question_id: string;
+            title: string;
+            summary: string;
+            interview_count: number;
+            evidence: components["schemas"]["Evidence"][];
+        };
+        Transcript: {
+            status: string;
+            consent_given: boolean | null;
+            answers: {
+                [key: string]: unknown;
+            };
+            turns: components["schemas"]["Turn"][];
+        };
+        Turn: {
+            sequence: number;
+            speaker: components["schemas"]["SpeakerEnum"];
+            text: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -133,6 +645,195 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    interview_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    interview_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    interview_opt_out: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    interview_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+        };
+    };
+    auth_csrf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    auth_sign_in: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    auth_sign_out: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_sign_up: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignUpRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
     orgs_list: {
         parameters: {
             query?: never;
@@ -163,7 +864,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Organization"];
+                "application/json": components["schemas"]["OrganizationRequest"];
             };
         };
         responses: {
@@ -215,6 +916,312 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Membership"][];
+                };
+            };
+        };
+    };
+    studies_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Study"][];
+                };
+            };
+        };
+    };
+    studies_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Study"];
+                };
+            };
+        };
+    };
+    studies_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Study"];
+                };
+            };
+        };
+    };
+    studies_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedStudyRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Study"];
+                };
+            };
+        };
+    };
+    studies_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Study"];
+                };
+            };
+        };
+    };
+    answers_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One row per interview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    findings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Findings"];
+                };
+            };
+        };
+    };
+    findings_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisStarted"];
+                };
+            };
+        };
+    };
+    interviews_transcript: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                interview_id: string;
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Transcript"];
+                };
+            };
+        };
+    };
+    participants_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyParticipant"][];
+                };
+            };
+        };
+    };
+    participants_import: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ParticipantImportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    studies_publish: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyVersion"];
+                };
+            };
+        };
+    };
+    studies_suggest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SuggestionRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Question"][];
                 };
             };
         };
