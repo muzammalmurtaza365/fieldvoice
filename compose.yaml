@@ -16,6 +16,7 @@ x-backend: &backend
     POSTGRES_USER: ${POSTGRES_USER:?}
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
     REDIS_URL: redis://redis:6379/0
+    WAREHOUSE_BACKEND: fake
   volumes:
     - ./backend:/app
   init: true
@@ -81,6 +82,19 @@ services:
       retries: 3
       start_period: 30s
       start_interval: 5s
+
+  scheduler:
+    <<: *backend
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    command: ["python", "manage.py", "run_scheduler"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/scheduler-heartbeat') > 30)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
 
   web:
     build:

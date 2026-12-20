@@ -1,6 +1,7 @@
 """Settings come from the environment. A missing required value stops startup."""
 
 import os
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -11,6 +12,8 @@ def required(name: str) -> str:
         raise ImproperlyConfigured(f"{name} must be set")
     return value
 
+
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
 SECRET_KEY = required("DJANGO_SECRET_KEY")
@@ -30,6 +33,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "apps.accounts",
     "apps.common",
+    "apps.warehouse",
 ]
 
 MIDDLEWARE = [
@@ -102,6 +106,12 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+# "bigquery", "fake" (tests and local work), or empty to turn exports off.
+WAREHOUSE_BACKEND = os.environ.get("WAREHOUSE_BACKEND", "")
+BIGQUERY_PROJECT = os.environ.get("BIGQUERY_PROJECT", "")
+BIGQUERY_DATASET = os.environ.get("BIGQUERY_DATASET", "fieldvoice")
+BIGQUERY_LOCATION = os.environ.get("BIGQUERY_LOCATION", "")
 
 CELERY_BROKER_URL = REDIS_URL
 CELERY_TASK_IGNORE_RESULT = True
