@@ -37,9 +37,15 @@ def _field(state: ProjectState, app: str, model: str, name: str) -> Field[Any, A
 
 
 def migration_errors(
-    migration: Migration, state: ProjectState, earlier: dict[str, Migration]
+    migration: Migration,
+    state: ProjectState,
+    earlier: dict[str, Migration],
 ) -> list[str]:
-    """Check one migration. `state` is the schema before it; `earlier` is its app's older ones."""
+    """Check one migration. `state` is the schema before it; `earlier` is its app's older ones.
+
+    Make a new app's migration on its own (`makemigrations <app>`), so every table is created
+    whole; split migrations add required columns, which is rejected here and at runtime.
+    """
     errors = []
     app = migration.app_label
     for operation in migration.operations:

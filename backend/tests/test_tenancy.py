@@ -23,13 +23,24 @@ def org_urls(patterns: list[URLPattern | URLResolver], prefix: str = "") -> list
 @pytest.mark.django_db
 def test_every_organization_endpoint_hides_other_organizations(make_member) -> None:  # type: ignore[no-untyped-def]
     """PLAN.md: every endpoint proves another organization gets a 404."""
+    from apps.studies.models import Study
+
     outsider = make_member()
     other = Organization.objects.create(name="Someone else")
+    study = Study.objects.create(organization=other, title="Theirs")
     routes = org_urls(get_resolver().url_patterns)
     assert routes, "no organization endpoints found"
     for route in routes:
         url = "/" + re.sub(r"<uuid:\w+>", lambda _: str(uuid.uuid4()), route)
         url = url.replace(url.split("/")[4], str(other.id), 1)
+        # Also try the other organization's real records, not only random ids.
+        url = (
+            url.replace(
+                "/studies/" + url.split("/studies/")[-1].split("/")[0], f"/studies/{study.id}"
+            )
+            if "/studies/" in url
+            else url
+        )
         for method in ("get", "post", "put", "patch", "delete"):
             response = getattr(outsider, method)(url, {}, format="json")
             assert response.status_code in (404, 405), (method, route, response.status_code)

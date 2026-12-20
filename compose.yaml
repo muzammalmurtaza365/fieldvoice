@@ -17,6 +17,9 @@ x-backend: &backend
     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
     REDIS_URL: redis://redis:6379/0
     WAREHOUSE_BACKEND: fake
+    FIELD_ENCRYPTION_KEYS: ${FIELD_ENCRYPTION_KEYS:?}
+    BLIND_INDEX_KEY: ${BLIND_INDEX_KEY:?}
+    AI_PROVIDER: ${AI_PROVIDER:-fake}
   volumes:
     - ./backend:/app
   init: true

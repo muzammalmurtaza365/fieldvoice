@@ -68,3 +68,17 @@ class OutboxMessage(models.Model):
 
     def __str__(self) -> str:
         return f"{self.topic} {self.id}"
+
+
+class AuditEvent(models.Model):
+    """Access to transcripts and exports. See PLAN.md section 10."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    organization = models.ForeignKey("accounts.Organization", on_delete=models.CASCADE)
+    user = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL)
+    action = models.CharField(max_length=50)
+    target = models.CharField(max_length=100)
+    created_at = models.DateTimeField(db_default=Now())
+
+    def __str__(self) -> str:
+        return f"{self.action} {self.target}"

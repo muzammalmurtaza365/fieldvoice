@@ -18,7 +18,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
 SECRET_KEY = required("DJANGO_SECRET_KEY")
 DATABASE_PASSWORD = required("POSTGRES_PASSWORD")
-if not DEBUG and "dev-only" in SECRET_KEY + DATABASE_PASSWORD:
+# Personal fields. Keys are listed newest first, so old ones can still decrypt after rotation.
+FIELD_ENCRYPTION_KEYS = required("FIELD_ENCRYPTION_KEYS").split(",")
+BLIND_INDEX_KEY = required("BLIND_INDEX_KEY")
+DEV_ENCRYPTION_KEY = "ZGV2LW9ubHktZW5jcnlwdGlvbi1rZXktMzJieXRlcyE="
+if not DEBUG and (
+    "dev-only" in SECRET_KEY + DATABASE_PASSWORD + BLIND_INDEX_KEY
+    or DEV_ENCRYPTION_KEY in FIELD_ENCRYPTION_KEYS
+):
     raise ImproperlyConfigured("Development secrets cannot be used when DJANGO_DEBUG is off")
 
 # The release this process runs. Blue/green checks it before switching traffic.
@@ -34,6 +41,10 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.common",
     "apps.warehouse",
+    "apps.studies",
+    "apps.participants",
+    "apps.interviews",
+    "apps.analysis",
 ]
 
 MIDDLEWARE = [
@@ -105,6 +116,29 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "FieldVoice API",
     "VERSION": "1",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Separate request and response types, so clients never send read-only fields.
+    "COMPONENT_SPLIT_REQUEST": True,
+}
+
+# Where participant links point.
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:5174").rstrip("/")
+# Browsers send their Origin with every change; Django accepts only the site's own.
+CSRF_TRUSTED_ORIGINS = [PUBLIC_URL]
+
+# "claude", or "fake": predictable answers for tests and local work, with no cost.
+AI_PROVIDER = os.environ.get("AI_PROVIDER", "fake")
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+if AI_PROVIDER not in {"claude", "fake"}:
+    raise ImproperlyConfigured("AI_PROVIDER must be claude or fake")
+if AI_PROVIDER == "claude" and not ANTHROPIC_API_KEY:
+    raise ImproperlyConfigured("ANTHROPIC_API_KEY must be set when AI_PROVIDER is claude")
+# The switch that stops every interview at once.
+INTERVIEWS_ENABLED = os.environ.get("INTERVIEWS_ENABLED", "true").lower() == "true"
+INTERVIEW_MAX_AI_CALLS = int(os.environ.get("INTERVIEW_MAX_AI_CALLS", "80"))
+
+# Rate limits are counted here, shared by every process.
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL}
 }
 
 # "bigquery", "fake" (tests and local work), or empty to turn exports off.
