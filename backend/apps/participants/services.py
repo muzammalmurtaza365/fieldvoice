@@ -1,0 +1,141 @@
+import csv
+import io
+from dataclasses import dataclass, field
+from typing import Any
+
+import phonenumbers
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.db import IntegrityError, transaction
+from django.db.models import Q
+
+from apps.accounts.models import Organization
+from apps.common.crypto import blind_index, encrypt
+from apps.participants.models import ContactPoint, Participant, Suppression
+
+MAX_ROWS = 5000
+COLUMNS = {"name", "phone", "email", "external_ref"}
+
+
+def normalise(kind: str, value: str, region: str = "US") -> str:
+    value = value.strip()
+    if kind == "email":
+        validate_email(value)
+        return value.lower()
+    try:
+        number = phonenumbers.parse(value, region)
+    except phonenumbers.NumberParseException as error:
+        raise ValidationError("not a phone number") from error
+    if not phonenumbers.is_valid_number(number):
+        raise ValidationError("not a valid phone number")
+    return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
+
+
+def contact_index(kind: str, normalised: str) -> str:
+    return blind_index(f"contact:{kind}", normalised)
+
+
+def is_suppressed(organization: Organization, indexes: list[str]) -> bool:
+    """True if this organization, or the whole platform, must not contact them."""
+    return Suppression.objects.filter(
+        Q(organization=organization) | Q(organization__isnull=True), value_index__in=indexes
+    ).exists()
+
+
+@dataclass
+class ImportResult:
+    created: list[Participant] = field(default_factory=list)
+    existing: list[Participant] = field(default_factory=list)
+    # Rows that were not imported, with the reason. Shown to the user; never silently dropped.
+    skipped: list[dict[str, Any]] = field(default_factory=list)
+
+
+def read_rows(upload: bytes) -> list[dict[str, str]]:
+    try:
+        text = upload.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise ValidationError("The file must be UTF-8 CSV") from error
+    reader = csv.DictReader(io.StringIO(text))
+    headers = {h.strip().lower() for h in reader.fieldnames or []}
+    if not headers & {"phone", "email"}:
+        raise ValidationError("The file needs a phone or email column")
+    if unknown := headers - COLUMNS:
+        raise ValidationError(f"Unknown columns: {', '.join(sorted(unknown))}")
+    rows = [{k.strip().lower(): (v or "").strip() for k, v in row.items() if k} for row in reader]
+    if len(rows) > MAX_ROWS:
+        raise ValidationError(f"At most {MAX_ROWS} rows per file")
+    return rows
+
+
+def import_participants(
+    organization: Organization, rows: list[dict[str, str]], region: str = "US"
+) -> ImportResult:
+    """Create participants, or find existing ones by contact details. Runs in one transaction."""
+    result = ImportResult()
+    seen: set[str] = set()
+    for line, row in enumerate(rows, start=2):
+        contacts = []
+        try:
+            for kind in ("phone", "email"):
+                if row.get(kind):
+                    value = normalise(kind, row[kind], region)
+                    contacts.append((kind, value, contact_index(kind, value)))
+        except ValidationError as error:
+            result.skipped.append({"line": line, "reason": error.messages[0]})
+            continue
+        if not contacts:
+            result.skipped.append({"line": line, "reason": "no phone or email"})
+            continue
+        indexes = [index for _, _, index in contacts]
+        if seen & set(indexes):
+            result.skipped.append({"line": line, "reason": "repeats an earlier row"})
+            continue
+        seen.update(indexes)
+        if is_suppressed(organization, indexes):
+            result.skipped.append({"line": line, "reason": "asked not to be contacted"})
+            continue
+        found = (
+            ContactPoint.objects.filter(organization=organization, value_index__in=indexes)
+            .select_related("participant")
+            .first()
+        )
+        if found:
+            result.existing.append(found.participant)
+            continue
+        participant = Participant.objects.create(
+            organization=organization,
+            name_encrypted=encrypt(row["name"]) if row.get("name") else "",
+            external_ref=row.get("external_ref", "")[:100],
+        )
+        for kind, value, index in contacts:
+            ContactPoint.objects.create(
+                organization=organization,
+                participant=participant,
+                kind=kind,
+                value_encrypted=encrypt(value),
+                value_index=index,
+            )
+        result.created.append(participant)
+    return result
+
+
+def opt_out(participant: Participant, reason: str) -> None:
+    """Never contact this person again, from this organization. Survives their deletion."""
+    from apps.interviews.models import Interview
+
+    organization = participant.organization
+    indexes = ContactPoint.objects.filter(
+        organization=organization, participant=participant
+    ).values_list("value_index", flat=True)
+    with transaction.atomic():
+        for index in indexes:
+            try:
+                with transaction.atomic():
+                    Suppression.objects.create(
+                        organization=organization, value_index=index, reason=reason
+                    )
+            except IntegrityError:
+                pass  # already suppressed
+        Interview.objects.filter(organization=organization, participant=participant).exclude(
+            status__in=Interview.ENDED
+        ).update(status=Interview.Status.OPTED_OUT)

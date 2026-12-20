@@ -3,6 +3,170 @@ info:
   title: FieldVoice API
   version: '1'
 paths:
+  /api/p/v1/interviews/{token}:
+    get:
+      operationId: interview_session
+      description: 'What the participant sees: the latest attempt''s turns.'
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+    post:
+      operationId: interview_start
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/p/v1/interviews/{token}/opt-out:
+    post:
+      operationId: interview_opt_out
+      description: Never contact me again. Works before, during or after the interview.
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/p/v1/interviews/{token}/reply:
+    post:
+      operationId: interview_reply
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reply'
+          description: ''
+  /api/v1/auth/csrf:
+    get:
+      operationId: auth_csrf
+      description: Sets the CSRF cookie that the web app sends back in X-CSRFToken.
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me:
+    get:
+      operationId: auth_me
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/auth/sign-in:
+    post:
+      operationId: auth_sign_in
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/auth/sign-out:
+    post:
+      operationId: auth_sign_out
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/sign-up:
+    post:
+      operationId: auth_sign_up
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignUpRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
   /api/v1/orgs:
     get:
       operationId: orgs_list
@@ -33,7 +197,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Organization'
+              $ref: '#/components/schemas/OrganizationRequest'
         required: true
       security:
       - cookieAuth: []
@@ -92,6 +256,413 @@ paths:
                 items:
                   $ref: '#/components/schemas/Membership'
           description: ''
+  /api/v1/orgs/{org_id}/studies:
+    get:
+      operationId: studies_list
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Study'
+          description: ''
+    post:
+      operationId: studies_create
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudyRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Study'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}:
+    get:
+      operationId: studies_retrieve
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Study'
+          description: ''
+    patch:
+      operationId: studies_update
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStudyRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Study'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/close:
+    post:
+      operationId: studies_close
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Study'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/export.csv:
+    get:
+      operationId: answers_export
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: One row per interview
+  /api/v1/orgs/{org_id}/studies/{study_id}/findings:
+    get:
+      operationId: findings_retrieve
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Findings'
+          description: ''
+    post:
+      operationId: findings_refresh
+      description: Analyse the completed interviews. Asking twice for the same answers
+        does nothing.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisStarted'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/interviews/{interview_id}:
+    get:
+      operationId: interviews_transcript
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transcript'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/participants:
+    get:
+      operationId: participants_list
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StudyParticipant'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/participants/import:
+    post:
+      operationId: participants_import
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ParticipantImportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/publish:
+    post:
+      operationId: studies_publish
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyVersion'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/suggestions:
+    post:
+      operationId: studies_suggest
+      description: 'AI-suggested questions. Nothing is saved: the researcher adds
+        the ones they want.'
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuggestionRequestRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Question'
+          description: ''
   /healthz:
     get:
       operationId: healthz
@@ -131,6 +702,114 @@ paths:
           description: ''
 components:
   schemas:
+    AnalysisStarted:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status
+    DraftQuestion:
+      type: object
+      description: A question in the builder. A missing id gets one, so answers stay
+        linked to it.
+      properties:
+        text:
+          type: string
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        options:
+          type: array
+          items:
+            type: string
+        id:
+          type: string
+          maxLength: 40
+        follow_ups:
+          type: integer
+          maximum: 2
+          minimum: 0
+      required:
+      - kind
+      - text
+    DraftQuestionRequest:
+      type: object
+      description: A question in the builder. A missing id gets one, so answers stay
+        linked to it.
+      properties:
+        text:
+          type: string
+          minLength: 1
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        options:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        id:
+          type: string
+          minLength: 1
+          maxLength: 40
+        follow_ups:
+          type: integer
+          maximum: 2
+          minimum: 0
+      required:
+      - kind
+      - text
+    Evidence:
+      type: object
+      properties:
+        quote:
+          type: string
+        interview_id:
+          type: string
+          format: uuid
+        turn_sequence:
+          type: integer
+      required:
+      - interview_id
+      - quote
+      - turn_sequence
+    Findings:
+      type: object
+      properties:
+        status:
+          type: string
+          nullable: true
+        interview_count:
+          type: integer
+        hidden_small_groups:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftQuestion'
+        themes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Theme'
+        scales:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+        choices:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+      required:
+      - choices
+      - hidden_small_groups
+      - interview_count
+      - questions
+      - scales
+      - status
+      - themes
     Health:
       type: object
       properties:
@@ -138,6 +817,61 @@ components:
           type: string
       required:
       - version
+    ImportResult:
+      type: object
+      properties:
+        created:
+          type: integer
+        already_known:
+          type: integer
+        invited:
+          type: integer
+        skipped:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkippedRow'
+      required:
+      - already_known
+      - created
+      - invited
+      - skipped
+    KindEnum:
+      enum:
+      - open
+      - scale
+      - choice
+      type: string
+      description: |-
+        * `open` - open
+        * `scale` - scale
+        * `choice` - choice
+    Me:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        organizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeOrganization'
+      required:
+      - email
+      - organizations
+    MeOrganization:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+      required:
+      - id
+      - name
+      - role
     Membership:
       type: object
       properties:
@@ -182,6 +916,60 @@ components:
       - id
       - name
       - role
+    OrganizationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - name
+    ParticipantImportRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        region:
+          type: string
+          minLength: 1
+          default: US
+          description: for local numbers
+          pattern: ^[A-Z]{2}$
+      required:
+      - file
+    PatchedStudyRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        goal:
+          type: string
+        audience:
+          type: string
+        draft_questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftQuestionRequest'
+        consent_text:
+          type: string
+    Question:
+      type: object
+      properties:
+        text:
+          type: string
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        options:
+          type: array
+          items:
+            type: string
+      required:
+      - kind
+      - text
     Ready:
       type: object
       properties:
@@ -198,6 +986,32 @@ components:
       - ready
       - redis
       - version
+    Reply:
+      type: object
+      properties:
+        ended:
+          type: boolean
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Turn'
+      required:
+      - ended
+      - turns
+    ReplyRequestRequest:
+      type: object
+      properties:
+        after:
+          type: integer
+          minimum: 0
+          description: the last turn you have seen
+        text:
+          type: string
+          minLength: 1
+          maxLength: 5000
+      required:
+      - after
+      - text
     RoleEnum:
       enum:
       - owner
@@ -206,6 +1020,287 @@ components:
       description: |-
         * `owner` - Owner
         * `member` - Member
+    Session:
+      type: object
+      properties:
+        organization:
+          type: string
+        study:
+          type: string
+        status:
+          type: string
+        ended:
+          type: boolean
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Turn'
+      required:
+      - ended
+      - organization
+      - status
+      - study
+      - turns
+    SignInRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    SignUpRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        organization:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - email
+      - organization
+      - password
+    SkippedRow:
+      type: object
+      properties:
+        line:
+          type: integer
+        reason:
+          type: string
+      required:
+      - line
+      - reason
+    SpeakerEnum:
+      enum:
+      - agent
+      - participant
+      type: string
+      description: |-
+        * `agent` - Agent
+        * `participant` - Participant
+    StatusEnum:
+      enum:
+      - draft
+      - live
+      - closed
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `live` - Live
+        * `closed` - Closed
+    Study:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        goal:
+          type: string
+        audience:
+          type: string
+        draft_questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftQuestion'
+        consent_text:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        version:
+          type: integer
+          nullable: true
+          readOnly: true
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - counts
+      - created_at
+      - id
+      - status
+      - title
+      - updated_at
+      - version
+    StudyParticipant:
+      type: object
+      properties:
+        interview_id:
+          type: string
+          format: uuid
+        participant_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        external_ref:
+          type: string
+        status:
+          type: string
+        link:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - ended_at
+      - external_ref
+      - interview_id
+      - link
+      - name
+      - participant_id
+      - started_at
+      - status
+    StudyRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        goal:
+          type: string
+        audience:
+          type: string
+        draft_questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftQuestionRequest'
+        consent_text:
+          type: string
+      required:
+      - title
+    StudyVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftQuestion'
+          readOnly: true
+        consent_text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - consent_text
+      - created_at
+      - id
+      - number
+      - questions
+    SuggestionRequestRequest:
+      type: object
+      properties:
+        count:
+          type: integer
+          maximum: 10
+          minimum: 1
+          default: 5
+    Theme:
+      type: object
+      properties:
+        question_id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        interview_count:
+          type: integer
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+      required:
+      - evidence
+      - interview_count
+      - question_id
+      - summary
+      - title
+    Transcript:
+      type: object
+      properties:
+        status:
+          type: string
+        consent_given:
+          type: boolean
+          nullable: true
+        answers:
+          type: object
+          additionalProperties: {}
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Turn'
+      required:
+      - answers
+      - consent_given
+      - status
+      - turns
+    Turn:
+      type: object
+      properties:
+        sequence:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        speaker:
+          $ref: '#/components/schemas/SpeakerEnum'
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - sequence
+      - speaker
+      - text
   securitySchemes:
     cookieAuth:
       type: apiKey
