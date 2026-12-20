@@ -1,0 +1,11 @@
+# Changes to these paths need the owner's approval. See PLAN.md section 12.
+# Enabled once the repository exists: replace OWNER with the owner's GitHub username,
+# remove the leading "# ", and turn on "Require review from Code Owners" for main.
+# /backend/apps/*/migrations/    OWNER
+# /backend/warehouse/            OWNER
+# /backend/apps/common/          OWNER
+# /backend/openapi.yaml          OWNER
+# /deploy/                       OWNER
+# /infra/                        OWNER
+# /.github/                      OWNER
+# /scripts/                      OWNER
