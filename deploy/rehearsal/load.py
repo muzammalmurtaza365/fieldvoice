@@ -12,6 +12,8 @@ stopping = threading.Event()
 signal.signal(signal.SIGTERM, lambda *_: stopping.set())
 lock = threading.Lock()
 stats = {"requests": 0, "failed": 0, "wrong_values": 0, "slowest_ms": 0, "errors": []}
+timings: list[int] = []
+slow: list[str] = []
 
 
 def call(connection, method, key, number=None):
@@ -28,7 +30,11 @@ def call(connection, method, key, number=None):
         error = f"{method} {type(exc).__name__}"
     with lock:
         stats["requests"] += 1
-        stats["slowest_ms"] = max(stats["slowest_ms"], int((time.monotonic() - started) * 1000))
+        took = int((time.monotonic() - started) * 1000)
+        timings.append(took)
+        stats["slowest_ms"] = max(stats["slowest_ms"], took)
+        if took > 1000:
+            slow.append(f"{time.strftime('%H:%M:%S')} {method} {took}ms")
         if error:
             stats["failed"] += 1
             if error not in stats["errors"]:
@@ -73,4 +79,8 @@ for thread in threads:
     thread.start()
 for thread in threads:
     thread.join()
+timings.sort()
+stats["p99_ms"] = timings[int(len(timings) * 0.99)] if timings else 0
+for line in slow[:20]:
+    print("slow:", line)
 print(json.dumps(stats))

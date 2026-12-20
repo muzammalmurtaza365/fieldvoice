@@ -15,7 +15,7 @@ export STATE_DIR="${STATE_DIR:-$deploy_dir/state/$STACK}"
 export COMPOSE_PROFILES="${COMPOSE_PROFILES-database}"
 export SLOT="" TAG=""
 drain_seconds="${DRAIN_SECONDS:-60}"
-live_conf="$STATE_DIR/nginx/live.conf"
+nginx_image=nginx:1.30.9-alpine
 lock="$STATE_DIR/lock"
 
 say() { echo "[$(date +%H:%M:%S)] $*"; }
@@ -24,13 +24,18 @@ die() { echo "STOPPED: $*" >&2; exit 1; }
 # ---------- state ----------
 
 # nginx's own config is the only record of the live slot. If it is unclear, stop; never guess.
+# It lives in a Docker volume, where replacing it is atomic; on a host folder shared with
+# Docker Desktop, nginx can briefly see no file at all.
+live_volume() { docker run --rm -i --volume "${STACK}_live:/live" "$nginx_image" "$@"; }
+has_live_conf() { live_volume test -s /live/live.conf 2>/dev/null; }
 live_slot() {
-  [ -f "$live_conf" ] || die "No live slot is recorded. For a new server, use --first."
-  local slot
-  slot="$(sed -nE 's/^map "" \$live_slot \{ default (blue|green); \}$/\1/p' "$live_conf")"
+  local conf slot
+  conf="$(live_volume cat /live/live.conf 2>/dev/null)" ||
+    die "No live slot is recorded. For a new server, use --first."
+  slot="$(sed -nE 's/^map "" \$live_slot \{ default (blue|green); \}$/\1/p' <<<"$conf")"
   case "$slot" in
     blue | green) echo "$slot" ;;
-    *) die "The live slot cannot be read from $live_conf" ;;
+    *) die "The live slot cannot be read from live.conf" ;;
   esac
 }
 other_slot() { if [ "$1" = blue ]; then echo green; else echo blue; fi; }
@@ -57,7 +62,7 @@ slot_tag() {
 }
 
 take_lock() {
-  mkdir -p "$STATE_DIR/nginx"
+  mkdir -p "$STATE_DIR"
   mkdir "$lock" 2>/dev/null ||
     die "Another release is running (pid $(cat "$lock/pid" 2>/dev/null || echo unknown)). If it was killed, run: release.sh unlock"
   echo $$ >"$lock/pid"
@@ -129,13 +134,12 @@ smoke_test() { # smoke_test <slot> <tag>, straight to the idle slot
 }
 
 write_live_conf() {
-  cat >"$live_conf.new" <<CONF
+  live_volume sh -ec 'cat >/live/live.conf.new && mv -f /live/live.conf.new /live/live.conf' <<CONF
 # Written by release.sh. This is the only record of the live slot.
 map "" \$live_slot { default $1; }
 upstream api { server api-$1:8000; keepalive 0; }
 upstream web { server web-$1:8080; keepalive 0; }
 CONF
-  mv "$live_conf.new" "$live_conf"
 }
 
 publicly_serving() { # publicly_serving <slot> <tag>
@@ -208,10 +212,11 @@ deploy() {
   take_lock
 
   if [ "$first" = --first ]; then
-    [ ! -f "$live_conf" ] || die "This server already has a live slot. Leave out --first."
+    ! has_live_conf || die "This server already has a live slot. Leave out --first."
     SLOT=blue
     docker network inspect "$STACK" >/dev/null 2>&1 || docker network create "$STACK" >/dev/null
     docker volume create "${STACK}_assets" >/dev/null
+    docker volume create "${STACK}_live" >/dev/null
     docker compose -p "$STACK" -f "$deploy_dir/compose.base.yaml" up --detach --wait --quiet-pull
   else
     live="$(confirm_live_slot)"
@@ -223,6 +228,8 @@ deploy() {
 
   say "Checking and migrating"
   prepare "$TAG" "$migrations"
+  # BigQuery is not on the path of an interview, so its outage must not block a release.
+  manage "$TAG" warehouse_migrate </dev/null || say "WARNING: warehouse migrations did not run. Exports wait until they do."
 
   docker run --rm --user 0 --volume "${STACK}_assets:/out" "$IMAGE_PREFIX-web:$TAG" sh -ec '
     cd /usr/share/nginx/html/assets

@@ -33,6 +33,17 @@ services:
       start_period: 60s
       start_interval: 3s
 
+  scheduler:
+    <<: *backend
+    command: ["python", "manage.py", "run_scheduler"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/scheduler-heartbeat') > 30)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
   web:
     image: ${IMAGE_PREFIX}-web:${TAG}
     networks:

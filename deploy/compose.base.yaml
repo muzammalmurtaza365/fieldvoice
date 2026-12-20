@@ -30,7 +30,7 @@ services:
     ports: ["${EDGE_BIND:-127.0.0.1:8200}:8080"]
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ${STATE_DIR}/nginx:/etc/nginx/live:ro
+      - live:/etc/nginx/live:ro
       - assets:/srv/assets:ro
     networks: [stack]
     restart: unless-stopped
@@ -45,4 +45,8 @@ volumes:
   redis:
   assets:
     name: ${STACK}_assets
+    external: true
+  # Holds live.conf, the only record of the live slot.
+  live:
+    name: ${STACK}_live
     external: true

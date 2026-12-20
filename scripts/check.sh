@@ -79,7 +79,7 @@ if wants backend; then
   run backend-lint in_service api 'ruff check . && ruff format --check .'
   run backend-types in_service api 'mypy .'
   run backend-tests in_service api 'MIGRATIONS_IDEMPOTENT=false pytest'
-  run migrations in_service api 'python manage.py makemigrations --check --dry-run && python manage.py check_migrations'
+  run migrations in_service api 'python manage.py makemigrations --check --dry-run && python manage.py check_migrations && python manage.py warehouse_migrate --check'
 fi
 if wants contract; then run contract check_contract; fi
 if wants web; then

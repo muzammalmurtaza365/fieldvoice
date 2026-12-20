@@ -42,7 +42,7 @@ cleanup() { # removes only what this stack created
   ids="$(docker ps -aq --filter "network=$STACK")"
   # shellcheck disable=SC2086
   [ -z "$ids" ] || docker rm -f $ids >/dev/null 2>&1
-  docker volume rm "${STACK}_assets" "${STACK}_db" "${STACK}_redis" >/dev/null 2>&1
+  docker volume rm "${STACK}_assets" "${STACK}_live" "${STACK}_db" "${STACK}_redis" >/dev/null 2>&1
   docker network rm "$STACK" >/dev/null 2>&1
   rm -rf "$work"
 }
@@ -79,7 +79,12 @@ start_load() {
     "$IMAGE_PREFIX-backend:r1" python -u /load.py >/dev/null
   sleep 2
 }
-stop_load() { docker stop -t 90 "$STACK-load" >/dev/null; docker logs "$STACK-load" 2>&1 | tail -1 | tee "$work/out"; docker rm "$STACK-load" >/dev/null; }
+stop_load() {
+  docker stop -t 90 "$STACK-load" >/dev/null
+  docker logs "$STACK-load" 2>&1 | grep '^slow:' >>"${REHEARSAL_LOGS:-$work}/scenario-$scenario.log" || true
+  docker logs "$STACK-load" 2>&1 | tail -1 | tee "$work/out"
+  docker rm "$STACK-load" >/dev/null
+}
 no_failures() {
   stop_load >/dev/null
   grep -q '"failed": 0, "wrong_values": 0' "$work/out" || fail "zero failed requests and zero wrong values"
@@ -182,10 +187,10 @@ case "$scenario" in
     ok "status is readable" "$release" status
     grep -q 'Live: r2' "$work/out" || ok "deploy r2" "$release" deploy r2
     live_is r2
-    cp "$STATE_DIR/nginx/live.conf" "$work/live.conf"
-    echo "# damaged" >"$STATE_DIR/nginx/live.conf"
+    live_record() { docker run --rm -i -v "${STACK}_live:/live" nginx:1.30.9-alpine sh -c "$1"; }
+    live_record 'cp /live/live.conf /live/saved && echo "# damaged" > /live/live.conf'
     refused "a damaged live record stops a deploy" "cannot be read" "$release" deploy r1
-    cp "$work/live.conf" "$STATE_DIR/nginx/live.conf"
+    live_record 'mv /live/saved /live/live.conf'
     no_failures
     start_load
     sql "ALTER TABLE rehearsal_item RENAME COLUMN phone TO number"
