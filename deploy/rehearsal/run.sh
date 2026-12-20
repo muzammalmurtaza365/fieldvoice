@@ -35,6 +35,11 @@ POSTGRES_DB=fieldvoice
 POSTGRES_USER=fieldvoice
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
 REDIS_URL=redis://redis:6379/0
+FIELD_ENCRYPTION_KEYS=$(openssl rand -base64 32 | tr '+/' '-_')
+BLIND_INDEX_KEY=$(openssl rand -hex 32)
+AI_PROVIDER=fake
+WAREHOUSE_BACKEND=fake
+PUBLIC_URL=http://localhost
 ENV
 
 cleanup() { # removes only what this stack created

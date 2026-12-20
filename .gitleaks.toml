@@ -1,0 +1,8 @@
+# Secret scanning rules: the defaults, plus the one value below.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public development-only encryption key; settings refuse it when DJANGO_DEBUG is off"
+regexTarget = "match"
+regexes = ['''ZGV2LW9ubHktZW5jcnlwdGlvbi1rZXktMzJieXRlcyE=''']
