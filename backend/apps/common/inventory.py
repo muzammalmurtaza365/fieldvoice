@@ -100,6 +100,7 @@ INVENTORY: dict[str, dict[str, Kind]] = {
         "organization": Kind.KEY,
         "name_encrypted": Kind.PERSONAL,
         "external_ref": Kind.PERSONAL,
+        "external_ref_key": Kind.PERSONAL,
         "analytics_key": Kind.KEY,
         "deleted_at": Kind.SYSTEM,
         "created_at": Kind.SYSTEM,

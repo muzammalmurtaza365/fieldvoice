@@ -13,6 +13,9 @@ class Participant(TenantModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     name_encrypted = models.TextField(blank=True, default="", db_default="")
     external_ref = models.CharField(max_length=100, blank=True, default="", db_default="")
+    # external_ref normalised: "crm 0042 " -> "CRM-0042". Nullable: release A does not write it,
+    # and the participant_external_ref_key backfill fills older rows.
+    external_ref_key = models.CharField(max_length=100, null=True, blank=True)  # noqa: DJ001
     # The only participant identifier that may leave PostgreSQL, for example to BigQuery.
     analytics_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     # Set when deletion starts. From then on: no calls, no exports, no memory reads.

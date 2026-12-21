@@ -1,5 +1,6 @@
 import csv
 import io
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -29,6 +30,11 @@ def normalise(kind: str, value: str, region: str = "US") -> str:
     if not phonenumbers.is_valid_number(number):
         raise ValidationError("not a valid phone number")
     return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
+
+
+def normalise_ref(value: str) -> str:
+    """One form for a hand-typed reference. Kept in step with the backfill's SQL."""
+    return re.sub(r"[\s_-]+", "-", value.strip()).upper()
 
 
 def contact_index(kind: str, normalised: str) -> str:
@@ -106,6 +112,8 @@ def import_participants(
             organization=organization,
             name_encrypted=encrypt(row["name"]) if row.get("name") else "",
             external_ref=row.get("external_ref", "")[:100],
+            # Written alongside external_ref, so new rows never need the backfill.
+            external_ref_key=normalise_ref(row.get("external_ref", ""))[:100],
         )
         for kind, value, index in contacts:
             ContactPoint.objects.create(
