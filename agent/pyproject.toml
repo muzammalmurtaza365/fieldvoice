@@ -1,0 +1,40 @@
+[project]
+name = "fieldvoice-agent"
+version = "0.0.0"
+requires-python = "==3.14.*"
+dependencies = [
+    "httpx==0.28.1",
+    "redis==8.2.1",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+cache-dir = "/tmp/ruff"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "RUF", "SIM", "PT", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S106"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+cache_dir = "/tmp/mypy"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+cache_dir = "/tmp/pytest"
+addopts = "--strict-markers --strict-config"
+filterwarnings = ["error"]
