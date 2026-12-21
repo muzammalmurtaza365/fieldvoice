@@ -1,8 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down logs check contract rehearse seed
+.PHONY: help up down logs check contract rehearse seed demo demo-down
 
 help: ## Show the commands
-	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
 
 .env:
 	cp .env.example .env
@@ -22,6 +22,12 @@ logs: ## Follow the logs
 
 check: ## Run every check that CI runs
 	scripts/check.sh
+
+demo: ## Deploy releases A, B and C with blue/green and demo data, then serve http://localhost:8200
+	scripts/demo_release_train.sh
+
+demo-down: ## Remove the demo stack and its data
+	scripts/demo_release_train.sh down
 
 rehearse: ## Try risky releases and rollbacks under traffic (slow)
 	deploy/rehearsal/run.sh build
