@@ -26,11 +26,28 @@ def clean_up() -> None:
     ).delete()
 
 
+def _jobs() -> list[tuple[int, Callable[[], object]]]:
+    from apps.interviews.calls import reconcile_dialing
+    from apps.lifecycle.services import apply_retention
+    from apps.participants.memory import forget_expired
+    from apps.payouts import services as payouts
+    from apps.warehouse import sync
+
+    return [
+        (1, outbox.dispatch_pending),
+        (30, payouts.sync),
+        (60, payouts.release_held),
+        (60, reconcile_dialing),
+        (3600, clean_up),
+        (3600, payouts.reconcile),
+        (6 * 3600, sync.reconcile),
+        (6 * 3600, apply_retention),
+        (6 * 3600, forget_expired),
+    ]
+
+
 # (seconds between runs, job). Jobs must be safe if a run is skipped or repeated.
-JOBS: list[tuple[int, Callable[[], object]]] = [
-    (1, outbox.dispatch_pending),
-    (3600, clean_up),
-]
+JOBS: list[tuple[int, Callable[[], object]]] = []
 
 
 def holds_lock() -> bool:
@@ -49,6 +66,8 @@ def holds_lock() -> bool:
 
 
 def run_forever(stop: Callable[[], bool] = lambda: False) -> None:
+    if not JOBS:
+        JOBS.extend(_jobs())
     last_run = dict.fromkeys(range(len(JOBS)), 0.0)
     leading = False
     while not stop():
@@ -59,8 +78,12 @@ def run_forever(stop: Callable[[], bool] = lambda: False) -> None:
                 leading = True
                 for index, (every, job) in enumerate(JOBS):
                     if time.monotonic() - last_run[index] >= every:
-                        job()
                         last_run[index] = time.monotonic()
+                        try:
+                            job()
+                        except Exception:
+                            # One failing job must not stop the others, outbox dispatch above all.
+                            logger.exception("Scheduled job %s failed", job.__name__)
             else:
                 leading = False
         except Exception:

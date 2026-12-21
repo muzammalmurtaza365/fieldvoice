@@ -3,7 +3,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.studies.models import Study, StudyVersion
+from apps.studies.models import MAX_PAYOUT_MINOR, Study, StudyVersion
 from apps.studies.services import clean_questions
 
 
@@ -27,6 +27,10 @@ class QuestionsField(serializers.JSONField):
 
 class StudySerializer(serializers.ModelSerializer[Study]):
     draft_questions = QuestionsField(required=False)
+    payout_amount_minor = serializers.IntegerField(
+        min_value=0, max_value=MAX_PAYOUT_MINOR, required=False, help_text="in cents; 0 = none"
+    )
+    payout_currency = serializers.RegexField(r"^[A-Z]{3}$", required=False)
     version = serializers.SerializerMethodField()
     counts = serializers.SerializerMethodField()
 
@@ -39,6 +43,9 @@ class StudySerializer(serializers.ModelSerializer[Study]):
             "audience",
             "draft_questions",
             "consent_text",
+            "memory_enabled",
+            "payout_amount_minor",
+            "payout_currency",
             "status",
             "version",
             "counts",

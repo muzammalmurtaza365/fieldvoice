@@ -15,6 +15,8 @@ class Participant(TenantModel):
     external_ref = models.CharField(max_length=100, blank=True, default="", db_default="")
     # The only participant identifier that may leave PostgreSQL, for example to BigQuery.
     analytics_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    # Set when deletion starts. From then on: no calls, no exports, no memory reads.
+    deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(db_default=Now(), editable=False)
 
     def __str__(self) -> str:
@@ -68,6 +70,26 @@ class Suppression(models.Model):
             ),
         ]
         indexes: ClassVar = [models.Index(fields=["value_index"], name="suppression_lookup")]
+
+    def __str__(self) -> str:
+        return str(self.id)
+
+
+class MemoryFact(TenantModel):
+    """Something a participant said, kept for their next interview with the same organization.
+
+    Only when the study turned memory on and the participant consented. Each fact points to the
+    turn it came from, expires, and is treated as untrusted input when it is read back.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
+    participant = models.ForeignKey(Participant, on_delete=models.CASCADE)
+    study = models.ForeignKey("studies.Study", on_delete=models.CASCADE)
+    source_turn = models.OneToOneField("interviews.Turn", on_delete=models.CASCADE)
+    question_id = models.CharField(max_length=40)
+    text_encrypted = models.TextField()
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(db_default=Now(), editable=False)
 
     def __str__(self) -> str:
         return str(self.id)

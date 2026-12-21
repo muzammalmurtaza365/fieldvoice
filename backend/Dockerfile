@@ -6,7 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
     PATH=/opt/venv/bin:$PATH
-RUN pip install --no-cache-dir uv==0.14.0 && useradd --uid 10001 --create-home app
+RUN pip install --no-cache-dir uv==0.14.0 && useradd --uid 10001 --create-home app \
+    && install -d -o app /var/lib/fieldvoice
+# The deletion log and recordings. A volume mounted here keeps the owner set above.
+ENV DELETION_LOG=/var/lib/fieldvoice/deletions.jsonl RECORDINGS_DIR=/var/lib/fieldvoice/recordings
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 

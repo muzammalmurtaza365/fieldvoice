@@ -124,10 +124,21 @@ def opt_out(participant: Participant, reason: str) -> None:
     from apps.interviews.models import Interview
 
     organization = participant.organization
-    indexes = ContactPoint.objects.filter(
-        organization=organization, participant=participant
-    ).values_list("value_index", flat=True)
     with transaction.atomic():
+        # The locks calls.dial() takes, in the same order (interview, then number), so an
+        # opt-out and a dial never interleave and cannot deadlock.
+        list(
+            Interview.objects.select_for_update()
+            .filter(organization=organization, participant=participant)
+            .order_by("id")
+            .values_list("id", flat=True)
+        )
+        indexes = [
+            c.value_index
+            for c in ContactPoint.objects.select_for_update().filter(
+                organization=organization, participant=participant
+            )
+        ]
         for index in indexes:
             try:
                 with transaction.atomic():

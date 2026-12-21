@@ -4,8 +4,12 @@ from apps.accounts.auth_views import CsrfView, MeView, SignInView, SignOutView, 
 from apps.accounts.views import MemberListView, OrganizationDetailView, OrganizationListView
 from apps.analysis.views import ExportView, FindingsView
 from apps.common.views import HealthView, ReadyView
-from apps.interviews.views import OptOutView, ReplyView, SessionView, TranscriptView
+from apps.interviews.agent_api import AgentHangupView, AgentReplyView, AgentSessionView
+from apps.interviews.views import CallView, OptOutView, ReplyView, SessionView, TranscriptView
+from apps.lifecycle.views import DataSettingsView, DeleteParticipantView, DeletionListView
 from apps.participants.views import ImportView, StudyParticipantsView
+from apps.payouts.views import StudyPayoutsView
+from apps.payouts.webhooks import PayoutWebhookView
 from apps.studies.views import (
     CloseView,
     PublishView,
@@ -38,6 +42,15 @@ urlpatterns = [
     path(f"{study}/interviews/<uuid:interview_id>", TranscriptView.as_view()),
     path(f"{study}/findings", FindingsView.as_view()),
     path(f"{study}/export.csv", ExportView.as_view()),
+    path(f"{study}/interviews/<uuid:interview_id>/call", CallView.as_view()),
+    path(f"{study}/payouts", StudyPayoutsView.as_view()),
+    path(f"{org}/participants/<uuid:participant_id>/delete", DeleteParticipantView.as_view()),
+    path(f"{org}/deletions", DeletionListView.as_view()),
+    path(f"{org}/data-settings", DataSettingsView.as_view()),
+    path("api/agent/v1/session", AgentSessionView.as_view()),
+    path("api/agent/v1/reply", AgentReplyView.as_view()),
+    path("api/agent/v1/hangup", AgentHangupView.as_view()),
+    path("api/integrations/v1/payouts/webhook", PayoutWebhookView.as_view()),
     path("api/p/v1/interviews/<str:token>", SessionView.as_view()),
     path("api/p/v1/interviews/<str:token>/reply", ReplyView.as_view()),
     path("api/p/v1/interviews/<str:token>/opt-out", OptOutView.as_view()),

@@ -46,20 +46,30 @@ def handler(topic: str, *, atomic: bool = True) -> Callable[..., Any]:
     return register
 
 
-def enqueue(topic: str, payload: dict[str, Any], *, dedupe_key: str | None = None) -> None:
+def enqueue(
+    topic: str,
+    payload: dict[str, Any],
+    *,
+    dedupe_key: str | None = None,
+    delay: timedelta | None = None,
+) -> None:
     if not transaction.get_connection().in_atomic_block:
         raise RuntimeError("enqueue() must run inside the transaction that makes the change")
     if topic not in HANDLERS:
         raise ValueError(f"No handler for topic {topic}")
+    fields: dict[str, Any] = {"topic": topic, "payload": payload}
+    if delay is not None:
+        fields["available_at"] = timezone.now() + delay
     if dedupe_key is not None:
         try:
             with transaction.atomic():
-                OutboxMessage.objects.create(topic=topic, payload=payload, dedupe_key=dedupe_key)
+                OutboxMessage.objects.create(**fields, dedupe_key=dedupe_key)
         except IntegrityError:
             return
     else:
-        OutboxMessage.objects.create(topic=topic, payload=payload)
-    transaction.on_commit(lambda: _wake_dispatcher())
+        OutboxMessage.objects.create(**fields)
+    if delay is None:
+        transaction.on_commit(lambda: _wake_dispatcher())
 
 
 def _wake_dispatcher() -> None:

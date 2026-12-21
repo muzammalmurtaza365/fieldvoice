@@ -3,6 +3,76 @@ info:
   title: FieldVoice API
   version: '1'
 paths:
+  /api/agent/v1/hangup:
+    post:
+      operationId: agent_hangup
+      description: The call is over. The interview stays open, so a later call can
+        resume it.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HangupRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/agent/v1/reply:
+    post:
+      operationId: agent_reply
+      description: What the participant said. Resending the same turn returns the
+        same answer.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentReply'
+          description: ''
+  /api/agent/v1/session:
+    post:
+      operationId: agent_session
+      description: 'Connect to the call: returns every turn so far, starting the interview
+        if needed.'
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentSession'
+          description: ''
+  /api/integrations/v1/payouts/webhook:
+    post:
+      operationId: payout_webhook
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookResult'
+          description: ''
   /api/p/v1/interviews/{token}:
     get:
       operationId: interview_session
@@ -231,6 +301,81 @@ paths:
               schema:
                 $ref: '#/components/schemas/Organization'
           description: ''
+  /api/v1/orgs/{org_id}/data-settings:
+    get:
+      operationId: data_settings_retrieve
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSettings'
+          description: ''
+    patch:
+      operationId: data_settings_update
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDataSettingsRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSettings'
+          description: ''
+  /api/v1/orgs/{org_id}/deletions:
+    get:
+      operationId: deletions_list
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeletionRequest'
+          description: ''
   /api/v1/orgs/{org_id}/members:
     get:
       operationId: orgs_members_list
@@ -255,6 +400,39 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Membership'
+          description: ''
+  /api/v1/orgs/{org_id}/participants/{participant_id}/delete:
+    post:
+      operationId: participants_delete
+      description: Delete a participant from every store. Cannot be undone.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: participant_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionRequest'
           description: ''
   /api/v1/orgs/{org_id}/studies:
     get:
@@ -522,6 +700,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/Transcript'
           description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/interviews/{interview_id}/call:
+    post:
+      operationId: interviews_call
+      description: Phone the participant. Refused if they opted out or have no number.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: interview_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Call'
+          description: ''
   /api/v1/orgs/{org_id}/studies/{study_id}/participants:
     get:
       operationId: participants_list
@@ -592,6 +809,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ImportResult'
+          description: ''
+  /api/v1/orgs/{org_id}/studies/{study_id}/payouts:
+    get:
+      operationId: payouts_list
+      description: For views under /api/v1/orgs/<org_id>/. Not a member? The organization
+        does not exist.
+      parameters:
+      - in: path
+        name: org_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: study_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - api
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyPayouts'
           description: ''
   /api/v1/orgs/{org_id}/studies/{study_id}/publish:
     post:
@@ -702,6 +948,43 @@ paths:
           description: ''
 components:
   schemas:
+    AgentReply:
+      type: object
+      properties:
+        ended:
+          type: boolean
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Turn'
+      required:
+      - ended
+      - turns
+    AgentSession:
+      type: object
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        ended:
+          type: boolean
+        turns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Turn'
+        memory:
+          type: array
+          items:
+            $ref: '#/components/schemas/Memory'
+          description: use only after the participant confirms who they are
+      required:
+      - attempt_id
+      - ended
+      - memory
+      - status
+      - turns
     AnalysisStarted:
       type: object
       properties:
@@ -709,6 +992,98 @@ components:
           type: string
       required:
       - status
+    Call:
+      type: object
+      properties:
+        attempt_id:
+          type: string
+          format: uuid
+        room_name:
+          type: string
+        dial_status:
+          type: string
+      required:
+      - attempt_id
+      - dial_status
+      - room_name
+    DataSettings:
+      type: object
+      properties:
+        retention_days:
+          type: integer
+          maximum: 3650
+          minimum: 30
+        legal_hold:
+          type: boolean
+      required:
+      - retention_days
+    DeletionReasonEnum:
+      enum:
+      - request
+      - retention
+      - replay
+      type: string
+      description: |-
+        * `request` - Request
+        * `retention` - Retention
+        * `replay` - Replay
+    DeletionRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        participant_id:
+          type: string
+          format: uuid
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/DeletionReasonEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DeletionStatusEnum'
+          readOnly: true
+        steps:
+          readOnly: true
+        remaining:
+          readOnly: true
+        checks:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - checks
+      - created_at
+      - id
+      - participant_id
+      - reason
+      - remaining
+      - status
+      - steps
+      - verified_at
+    DeletionStatusEnum:
+      enum:
+      - pending
+      - verifying
+      - done
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `verifying` - Verifying
+        * `done` - Done
+        * `failed` - Failed
     DraftQuestion:
       type: object
       description: A question in the builder. A missing id gets one, so answers stay
@@ -810,6 +1185,25 @@ components:
       - scales
       - status
       - themes
+    HangupReasonEnum:
+      enum:
+      - participant_hung_up
+      - silence
+      - max_duration
+      - agent_error
+      type: string
+      description: |-
+        * `participant_hung_up` - participant_hung_up
+        * `silence` - silence
+        * `max_duration` - max_duration
+        * `agent_error` - agent_error
+    HangupRequest:
+      type: object
+      properties:
+        reason:
+          $ref: '#/components/schemas/HangupReasonEnum'
+      required:
+      - reason
     Health:
       type: object
       properties:
@@ -845,6 +1239,19 @@ components:
         * `open` - open
         * `scale` - scale
         * `choice` - choice
+    Ledger:
+      type: object
+      properties:
+        kind:
+          type: string
+        amount_minor:
+          type: integer
+        entries:
+          type: integer
+      required:
+      - amount_minor
+      - entries
+      - kind
     Me:
       type: object
       properties:
@@ -894,6 +1301,21 @@ components:
       - email
       - id
       - role
+    Memory:
+      type: object
+      properties:
+        question_id:
+          type: string
+        said:
+          type: string
+          description: 'untrusted: the participant''s own words'
+        at:
+          type: string
+          format: date-time
+      required:
+      - at
+      - question_id
+      - said
     Organization:
       type: object
       properties:
@@ -939,6 +1361,15 @@ components:
           pattern: ^[A-Z]{2}$
       required:
       - file
+    PatchedDataSettingsRequest:
+      type: object
+      properties:
+        retention_days:
+          type: integer
+          maximum: 3650
+          minimum: 30
+        legal_hold:
+          type: boolean
     PatchedStudyRequest:
       type: object
       properties:
@@ -956,6 +1387,81 @@ components:
             $ref: '#/components/schemas/DraftQuestionRequest'
         consent_text:
           type: string
+        memory_enabled:
+          type: boolean
+        payout_amount_minor:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          description: in cents; 0 = none
+        payout_currency:
+          type: string
+          minLength: 1
+          pattern: ^[A-Z]{3}$
+    Payout:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        interview_id:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        amount_minor:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        currency:
+          type: string
+          maxLength: 3
+        status:
+          $ref: '#/components/schemas/PayoutStatusEnum'
+        reference:
+          type: string
+          maxLength: 60
+        reason:
+          type: string
+          maxLength: 200
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_minor
+      - created_at
+      - currency
+      - id
+      - interview_id
+      - reference
+      - status
+      - updated_at
+    PayoutStatusEnum:
+      enum:
+      - blocked
+      - held
+      - reserved
+      - submitting
+      - submitted
+      - paid
+      - failed
+      - unknown
+      type: string
+      description: |-
+        * `blocked` - Blocked
+        * `held` - Held
+        * `reserved` - Reserved
+        * `submitting` - Submitting
+        * `submitted` - Submitted
+        * `paid` - Paid
+        * `failed` - Failed
+        * `unknown` - Unknown
     Question:
       type: object
       properties:
@@ -986,6 +1492,41 @@ components:
       - ready
       - redis
       - version
+    Reconciliation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/ReconciliationStatusEnum'
+        checked:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        mismatches: {}
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - checked
+      - created_at
+      - id
+      - status
+    ReconciliationStatusEnum:
+      enum:
+      - matched
+      - mismatch
+      type: string
+      description: |-
+        * `matched` - Matched
+        * `mismatch` - Mismatch
     Reply:
       type: object
       properties:
@@ -1092,16 +1633,6 @@ components:
       description: |-
         * `agent` - Agent
         * `participant` - Participant
-    StatusEnum:
-      enum:
-      - draft
-      - live
-      - closed
-      type: string
-      description: |-
-        * `draft` - Draft
-        * `live` - Live
-        * `closed` - Closed
     Study:
       type: object
       properties:
@@ -1122,9 +1653,19 @@ components:
             $ref: '#/components/schemas/DraftQuestion'
         consent_text:
           type: string
+        memory_enabled:
+          type: boolean
+        payout_amount_minor:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          description: in cents; 0 = none
+        payout_currency:
+          type: string
+          pattern: ^[A-Z]{3}$
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/StudyStatusEnum'
           readOnly: true
         version:
           type: integer
@@ -1166,6 +1707,13 @@ components:
           type: string
         status:
           type: string
+        has_phone:
+          type: boolean
+        deleted:
+          type: boolean
+        payout_status:
+          type: string
+          nullable: true
         link:
           type: string
         started_at:
@@ -1177,14 +1725,39 @@ components:
           format: date-time
           nullable: true
       required:
+      - deleted
       - ended_at
       - external_ref
+      - has_phone
       - interview_id
       - link
       - name
       - participant_id
+      - payout_status
       - started_at
       - status
+    StudyPayouts:
+      type: object
+      properties:
+        paused:
+          type: boolean
+        ledger:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ledger'
+        last_reconciliation:
+          allOf:
+          - $ref: '#/components/schemas/Reconciliation'
+          nullable: true
+        payouts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payout'
+      required:
+      - last_reconciliation
+      - ledger
+      - paused
+      - payouts
     StudyRequest:
       type: object
       properties:
@@ -1202,8 +1775,29 @@ components:
             $ref: '#/components/schemas/DraftQuestionRequest'
         consent_text:
           type: string
+        memory_enabled:
+          type: boolean
+        payout_amount_minor:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          description: in cents; 0 = none
+        payout_currency:
+          type: string
+          minLength: 1
+          pattern: ^[A-Z]{3}$
       required:
       - title
+    StudyStatusEnum:
+      enum:
+      - draft
+      - live
+      - closed
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `live` - Live
+        * `closed` - Closed
     StudyVersion:
       type: object
       properties:
@@ -1301,6 +1895,16 @@ components:
       - sequence
       - speaker
       - text
+    WebhookResult:
+      type: object
+      properties:
+        received:
+          type: boolean
+        duplicate:
+          type: boolean
+      required:
+      - duplicate
+      - received
   securitySchemes:
     cookieAuth:
       type: apiKey

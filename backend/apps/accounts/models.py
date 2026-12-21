@@ -45,6 +45,10 @@ class User(AbstractBaseUser):
 class Organization(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     name = models.CharField(max_length=200)
+    # Participants with no interview activity for this long are deleted. See PLAN.md section 11.
+    retention_days = models.PositiveIntegerField(default=365, db_default=365)
+    # Pauses retention deletes, for example during a legal dispute. Requests still go through.
+    legal_hold = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(db_default=Now(), editable=False)
 
     def __str__(self) -> str:

@@ -6,6 +6,9 @@ from django.db.models.functions import Now
 
 from apps.common.tenancy import TenantModel, TenantQuerySet
 
+# One interview never pays more than this, whatever is typed in the builder.
+MAX_PAYOUT_MINOR = 100_00
+
 
 class Study(TenantModel):
     class Status(models.TextChoices):
@@ -24,8 +27,22 @@ class Study(TenantModel):
         max_length=10, choices=Status.choices, default=Status.DRAFT, db_default="draft"
     )
     created_by = models.ForeignKey("accounts.User", null=True, on_delete=models.SET_NULL)
+    # Remember what participants said, for their next interview. Off unless the team turns it on.
+    memory_enabled = models.BooleanField(default=False, db_default=False)
+    # Paid for each verified completed interview, in minor units (cents). 0 means no payout.
+    payout_amount_minor = models.PositiveIntegerField(default=0, db_default=0)
+    payout_currency = models.CharField(max_length=3, default="USD", db_default="USD")
     created_at = models.DateTimeField(db_default=Now(), editable=False)
     updated_at = models.DateTimeField(auto_now=True, db_default=Now())
+
+    class Meta(TenantModel.Meta):
+        constraints: ClassVar = [
+            # Added NOT VALID, then validated in a later migration: see 0003 and 0004.
+            models.CheckConstraint(
+                condition=models.Q(payout_amount_minor__lte=MAX_PAYOUT_MINOR),
+                name="study_payout_at_most_cap",
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.title

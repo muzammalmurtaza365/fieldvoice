@@ -135,11 +135,17 @@ def start(interview: Interview, channel: str) -> tuple[CallAttempt, list[Turn]]:
             .first()
         )
         if attempt:
-            turns = Turn.objects.filter(organization=interview.organization, attempt=attempt)
-            return attempt, list(turns.order_by("sequence"))
+            turns = list(
+                Turn.objects.filter(organization=interview.organization, attempt=attempt).order_by(
+                    "sequence"
+                )
+            )
+            # An attempt opened by dial() has no turns until the agent connects.
+            return attempt, turns or [_opening(interview, attempt)]
         if interview.version is None:
             interview.version = interview.study.latest_version()
             interview.state = {"step": "consent", "question": 0, "follow_ups": 0, "repeats": 0}
+            interview.save(update_fields=["version", "state"])
         CallAttempt.objects.filter(
             organization=interview.organization, interview=interview, ended_at__isnull=True
         ).update(ended_at=timezone.now())
@@ -156,21 +162,23 @@ def start(interview: Interview, channel: str) -> tuple[CallAttempt, list[Turn]]:
             channel=channel,
             room_name=f"interview-{interview.id}-{number}",
         )
-        interview.save(update_fields=["version", "state"])
-        version = _version(interview)
-        if interview.state["step"] == "consent":
-            questions = version.questions
-            text = INTRO.format(
-                org=interview.organization.name,
-                study=interview.study.title,
-                minutes=max(2, len(questions) * 2),
-                consent=version.consent_text or DEFAULT_CONSENT,
-            )
-        else:
-            question = _question(interview)
-            text = RESUME + _ask(question or CLOSING)
-        question = _question(interview) or CLOSING
-        return attempt, [_say(attempt, 1, text, question["id"])]
+        return attempt, [_opening(interview, attempt)]
+
+
+def _opening(interview: Interview, attempt: CallAttempt) -> Turn:
+    """The first thing said in an attempt: the AI disclosure and consent, or a resume."""
+    version = _version(interview)
+    if interview.state["step"] == "consent":
+        text = INTRO.format(
+            org=interview.organization.name,
+            study=interview.study.title,
+            minutes=max(2, len(version.questions) * 2),
+            consent=version.consent_text or DEFAULT_CONSENT,
+        )
+    else:
+        text = RESUME + _ask(_question(interview) or CLOSING)
+    question = _question(interview) or CLOSING
+    return _say(attempt, 1, text, question["id"])
 
 
 def reply(attempt: CallAttempt, after: int, text: str) -> Reply:
@@ -258,6 +266,16 @@ def _end(interview: Interview, status: str) -> None:
     interview.status = status
     interview.ended_at = timezone.now()
     interview.state = {**interview.state, "step": "done"}
+    # Counted before the closing turns are saved, which are the agent's anyway.
+    interview.participant_turns = Turn.objects.filter(
+        organization=interview.organization,
+        attempt__interview=interview,
+        speaker=Turn.Speaker.PARTICIPANT,
+    ).count()
+    if interview.started_at:
+        interview.duration_seconds = int(
+            (interview.ended_at - interview.started_at).total_seconds()
+        )
 
 
 def _apply(

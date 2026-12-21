@@ -13,6 +13,26 @@ def fresh_rate_limits():  # type: ignore[no-untyped-def]
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def isolated_stores(settings, tmp_path):  # type: ignore[no-untyped-def]
+    """Files go to a fresh folder, and fakes start each test working normally."""
+    from apps.interviews.telephony import FakeTelephony
+    from apps.payouts.providers import FakePayoutProvider
+    from apps.warehouse.client import get_warehouse
+
+    settings.DELETION_LOG = tmp_path / "deletions.jsonl"
+    settings.RECORDINGS_DIR = tmp_path / "recordings"
+    FakeTelephony.fail = ""
+    FakePayoutProvider.fail = ""
+    FakePayoutProvider.PAID_AFTER_SECONDS = 3600  # tests say when the provider pays
+    warehouse = get_warehouse()
+    if warehouse is not None:
+        warehouse.unavailable = False  # type: ignore[attr-defined]
+    yield
+    FakeTelephony.fail = ""
+    FakePayoutProvider.fail = ""
+
+
 @pytest.fixture
 def make_member(db):  # type: ignore[no-untyped-def]
     def make(role: str = "owner", organization: Organization | None = None) -> APIClient:

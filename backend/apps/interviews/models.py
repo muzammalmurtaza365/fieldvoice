@@ -30,6 +30,9 @@ class Interview(TenantModel):
     # Where the conversation is: {"step": ..., "question": index, "follow_ups": n}
     state = models.JSONField(default=dict, db_default={})
     ai_calls = models.PositiveIntegerField(default=0, db_default=0)
+    # Written when the interview ends. Older rows are filled by the interview_stats backfill.
+    participant_turns = models.PositiveIntegerField(null=True, blank=True)
+    duration_seconds = models.PositiveIntegerField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(db_default=Now(), editable=False)
@@ -38,9 +41,23 @@ class Interview(TenantModel):
         constraints: ClassVar = [
             models.UniqueConstraint(fields=["study", "participant"], name="interview_once"),
         ]
+        indexes: ClassVar = [
+            # Retention and payouts look for interviews by state and end time.
+            models.Index(
+                fields=["organization", "status", "ended_at"], name="interview_status_ended"
+            ),
+        ]
 
     def __str__(self) -> str:
         return str(self.id)
+
+
+class DialStatus(models.TextChoices):
+    NONE = ""
+    DIALING = "dialing"
+    PLACED = "placed"
+    FAILED = "failed"
+    NOT_PLACED = "not_placed"  # the provider never received it; not retried automatically
 
 
 class CallAttempt(TenantModel):
@@ -55,6 +72,12 @@ class CallAttempt(TenantModel):
     channel = models.CharField(max_length=15, choices=Channel.choices)
     # Fixed per attempt, so a crashed worker can find the call again instead of redialling.
     room_name = models.CharField(max_length=100, unique=True)
+    # Phone calls only. "dialing" is committed before the provider is contacted, so a crash
+    # can never lead to a second call: see calls.py.
+    dial_status = models.CharField(
+        max_length=12, choices=DialStatus.choices, blank=True, default="", db_default=""
+    )
+    provider_call_id = models.CharField(max_length=100, blank=True, default="", db_default="")
     started_at = models.DateTimeField(db_default=Now())
     ended_at = models.DateTimeField(null=True, blank=True)
 

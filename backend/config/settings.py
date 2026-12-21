@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     "apps.participants",
     "apps.interviews",
     "apps.analysis",
+    "apps.lifecycle",
+    "apps.payouts",
 ]
 
 MIDDLEWARE = [
@@ -146,6 +148,38 @@ WAREHOUSE_BACKEND = os.environ.get("WAREHOUSE_BACKEND", "")
 BIGQUERY_PROJECT = os.environ.get("BIGQUERY_PROJECT", "")
 BIGQUERY_DATASET = os.environ.get("BIGQUERY_DATASET", "fieldvoice")
 BIGQUERY_LOCATION = os.environ.get("BIGQUERY_LOCATION", "")
+
+# Recordings and other files. "local" writes under RECORDINGS_DIR; production mounts a bucket.
+RECORDINGS_DIR = Path(os.environ.get("RECORDINGS_DIR", "/tmp/fieldvoice-recordings"))  # noqa: S108
+# The record of deletions, kept outside the database and replayed after a restore.
+DELETION_LOG = Path(os.environ.get("DELETION_LOG", "/tmp/fieldvoice-deletions.jsonl"))  # noqa: S108
+
+
+def choice(name: str, default: str, allowed: set[str]) -> str:
+    value = os.environ.get(name, default)
+    if value not in allowed:
+        raise ImproperlyConfigured(f"{name} must be one of {', '.join(sorted(allowed))}")
+    return value
+
+
+# Phone calls. "fake" places no call: it hands the call to the local agent with a scripted voice.
+TELEPHONY_PROVIDER = choice("TELEPHONY_PROVIDER", "fake", {"fake"})
+CALLS_ENABLED = os.environ.get("CALLS_ENABLED", "true").lower() == "true"
+# With a real provider, calls go only to these numbers until launch (PLAN.md phase 4 gate).
+CALL_ALLOWED_NUMBERS = {n for n in os.environ.get("CALL_ALLOWED_NUMBERS", "").split(",") if n}
+AGENT_TOKEN_MAX_AGE = 2 * 3600
+
+# Payouts. "fake" moves no money.
+PAYOUT_PROVIDER = choice("PAYOUT_PROVIDER", "fake", {"fake"})
+PAYOUTS_ENABLED = os.environ.get("PAYOUTS_ENABLED", "true").lower() == "true"
+PAYOUT_WEBHOOK_SECRET = os.environ.get("PAYOUT_WEBHOOK_SECRET", "")
+if PAYOUT_PROVIDER != "fake" and len(PAYOUT_WEBHOOK_SECRET) < 32:
+    raise ImproperlyConfigured("PAYOUT_WEBHOOK_SECRET must be at least 32 characters")
+# Limits, in minor units. A payout over a limit is held, not dropped.
+PAYOUT_LIMIT_PARTICIPANT_DAY = int(os.environ.get("PAYOUT_LIMIT_PARTICIPANT_DAY", "5000"))
+PAYOUT_LIMIT_ORGANIZATION_DAY = int(os.environ.get("PAYOUT_LIMIT_ORGANIZATION_DAY", "500000"))
+# An interview shorter than this many participant turns is not paid.
+PAYOUT_MIN_PARTICIPANT_TURNS = int(os.environ.get("PAYOUT_MIN_PARTICIPANT_TURNS", "3"))
 
 CELERY_BROKER_URL = REDIS_URL
 CELERY_TASK_IGNORE_RESULT = True

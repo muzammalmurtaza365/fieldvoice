@@ -1,4 +1,5 @@
 from datetime import timedelta
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -27,7 +28,7 @@ def no_celery():  # type: ignore[no-untyped-def]
         yield delay
 
 
-def enqueue(value: str, **kwargs: str) -> OutboxMessage:
+def enqueue(value: str, **kwargs: Any) -> OutboxMessage:
     with transaction.atomic():
         outbox.enqueue("test.record", {"value": value}, **kwargs)
     return OutboxMessage.objects.latest("created_at")
