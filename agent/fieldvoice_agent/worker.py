@@ -9,7 +9,9 @@ import logging
 import os
 import signal
 import sys
+import threading
 import time
+from pathlib import Path
 from types import FrameType
 
 import redis
@@ -19,6 +21,7 @@ from fieldvoice_agent.call import Limits, run_call
 from fieldvoice_agent.line import ScriptedLine
 
 QUEUE = "agent:jobs"
+HEARTBEAT = Path(os.environ.get("AGENT_HEARTBEAT", "/tmp/agent-heartbeat"))  # noqa: S108
 logger = logging.getLogger("fieldvoice_agent")
 stopping = False
 
@@ -29,6 +32,20 @@ def _stop(signum: int, frame: FrameType | None) -> None:
     logger.info("Stopping after the current call")
 
 
+def _heartbeat(queue: redis.Redis) -> None:
+    """Touch a file while the queue answers. The container's health check reads its age.
+
+    A thread, so a long call does not make the worker look dead.
+    """
+    while True:
+        try:
+            queue.ping()
+            HEARTBEAT.touch()
+        except redis.RedisError:
+            logger.warning("Redis is not answering")
+        time.sleep(5)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     signal.signal(signal.SIGTERM, _stop)
@@ -37,6 +54,7 @@ def main() -> None:
     queue = redis.Redis.from_url(os.environ["REDIS_URL"])
     personas = ["cooperative", "cooperative", "cooperative", "silent", "leaves"]
     handled = 0
+    threading.Thread(target=_heartbeat, args=(queue,), daemon=True).start()
     logger.info("Agent ready, waiting for calls")
     while not stopping:
         item = queue.brpop([QUEUE], timeout=2)

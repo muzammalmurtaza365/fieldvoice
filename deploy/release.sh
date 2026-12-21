@@ -32,6 +32,7 @@ live_slot() {
   local conf slot
   conf="$(live_volume cat /live/live.conf 2>/dev/null)" ||
     die "No live slot is recorded. For a new server, use --first."
+  # shellcheck disable=SC2016 # the $ is literal nginx syntax
   slot="$(sed -nE 's/^map "" \$live_slot \{ default (blue|green); \}$/\1/p' <<<"$conf")"
   case "$slot" in
     blue | green) echo "$slot" ;;
@@ -107,9 +108,11 @@ wait_healthy() {
   local id deadline=$((SECONDS + 120)) state
   for id in $(containers "$1"); do
     while :; do
-      state="$(docker inspect --format '{{.State.Status}} {{.State.Health.Status}} {{.RestartCount}}' "$id")"
+      state="$(docker inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}unchecked{{end}} {{.RestartCount}}' "$id")"
       case "$state" in
         "running healthy "*) break ;;
+        # Without a health check, "running" proves nothing. Every slot service must have one.
+        *" unchecked "*) echo "$(docker inspect --format '{{.Name}}' "$id") has no health check" >&2; return 1 ;;
         exited* | dead* | *" "[3-9]) return 1 ;;
       esac
       [ $SECONDS -lt $deadline ] || return 1
@@ -121,7 +124,7 @@ wait_healthy() {
 show_slot() { # why a slot is not healthy
   local id
   for id in $(containers "$1"); do
-    docker inspect --format '--- {{.Name}}: {{.State.Status}}, {{.State.Health.Status}}, restarts {{.RestartCount}}' "$id"
+    docker inspect --format '--- {{.Name}}: {{.State.Status}}, {{if .State.Health}}{{.State.Health.Status}}{{else}}no health check{{end}}, restarts {{.RestartCount}}' "$id"
     docker logs --tail 10 "$id" 2>&1
   done >&2
 }
@@ -143,8 +146,8 @@ CONF
 }
 
 publicly_serving() { # publicly_serving <slot> <tag>
-  local good=0 i
-  for i in $(seq 40); do
+  local good=0
+  for _ in $(seq 40); do
     if [ "$(serving_slot)" = "$1" ] &&
       [[ "$(edge wget -qO- --header 'Host: localhost' http://127.0.0.1:8080/readyz)" == *"\"version\":\"$2\""* ]]; then
       good=$((good + 1))
@@ -174,7 +177,8 @@ stop_slot() {
 
 drain() {
   local deadline=$((SECONDS + drain_seconds))
-  while edge ps | grep -q 'worker process is shutting down' && [ $SECONDS -lt $deadline ]; do sleep 1; done
+  # Not `edge ps | grep -q`: under pipefail, grep exiting early can fail the pipe and end the drain.
+  while grep -q 'worker process is shutting down' <<<"$(edge ps)" && [ $SECONDS -lt $deadline ]; do sleep 1; done
   stop_slot "$1"
 }
 

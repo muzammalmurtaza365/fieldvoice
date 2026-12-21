@@ -56,6 +56,13 @@ services:
     init: true
     # Longer than the longest call (30 minutes).
     stop_grace_period: 35m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/agent-heartbeat') > 30)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 1s
 
   web:
     image: ${IMAGE_PREFIX}-web:${TAG}
