@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Nothing here is secret.
+project_id  = "fieldvoice-staging-000000"
+region      = "REPLACE-WITH-DATA-REGION" # open decision, PLAN.md section 2
+domain      = "staging.example.com"
+alert_email = "oncall@example.com"
