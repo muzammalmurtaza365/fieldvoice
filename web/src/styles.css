@@ -342,3 +342,70 @@ dd {
 dl.bars {
   display: block;
 }
+
+.links {
+  display: flex;
+  gap: 1rem;
+}
+
+.links a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.links a.active {
+  color: var(--ink);
+}
+
+.pill.payout-paid,
+.pill.deletion-done {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.pill.payout-failed,
+.pill.payout-blocked,
+.pill.deletion-failed {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.stat strong {
+  font-size: 1.3rem;
+}
+
+td.actions {
+  white-space: nowrap;
+}
+
+button.danger {
+  color: var(--danger);
+}
+
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.voice {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}

@@ -3,6 +3,7 @@ import { type SyntheticEvent, useState } from "react";
 import { Link } from "react-router";
 
 import { api, must, newKey } from "../api/client";
+import { PAYOUT_STATUS } from "./Payouts";
 import { useStudy, useStudyIds } from "./Study";
 
 export const INTERVIEW_STATUS: Record<string, string> = {
@@ -23,12 +24,55 @@ export function Participants() {
   const [region, setRegion] = useState("US");
   const [key, setKey] = useState(newKey);
   const [copied, setCopied] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const refresh = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["participants", orgId, studyId],
+    });
+  };
+  const call = useMutation({
+    mutationFn: (interviewId: string) =>
+      must(
+        api.POST("/api/v1/orgs/{org_id}/studies/{study_id}/interviews/{interview_id}/call", {
+          params: {
+            path: { ...path, interview_id: interviewId },
+            header: { "Idempotency-Key": newKey() },
+          },
+        }),
+      ),
+    onSuccess: (data) => {
+      setNotice(
+        data.dial_status === "placed"
+          ? "Calling. The transcript appears here when the call ends."
+          : "The call is being placed.",
+      );
+      window.setTimeout(refresh, 3000);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (participantId: string) =>
+      must(
+        api.POST("/api/v1/orgs/{org_id}/participants/{participant_id}/delete", {
+          params: {
+            path: { org_id: orgId, participant_id: participantId },
+            // One key per person: a repeated click is the same request.
+            header: { "Idempotency-Key": `delete-${participantId}` },
+          },
+        }),
+      ),
+    onSuccess: () => {
+      setNotice("Deleting from every store. Progress is under Data and privacy.");
+      refresh();
+    },
+  });
 
   const participants = useQuery({
     queryKey: ["participants", orgId, studyId],
     queryFn: () =>
       must(
-        api.GET("/api/v1/orgs/{org_id}/studies/{study_id}/participants", { params: { path } }),
+        api.GET("/api/v1/orgs/{org_id}/studies/{study_id}/participants", {
+          params: { path },
+        }),
       ),
   });
   const upload = useMutation({
@@ -48,7 +92,9 @@ export function Participants() {
       ),
     onSuccess: () => {
       setKey(newKey());
-      void queryClient.invalidateQueries({ queryKey: ["participants", orgId, studyId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["participants", orgId, studyId],
+      });
       void queryClient.invalidateQueries({ queryKey: ["studies", orgId] });
     },
   });
@@ -103,8 +149,8 @@ export function Participants() {
         {upload.data && (
           <div role="status">
             <p>
-              {upload.data.invited} invited, {upload.data.created} new,{" "}
-              {upload.data.already_known} already known.
+              {upload.data.invited} invited, {upload.data.created} new, {upload.data.already_known}{" "}
+              already known.
             </p>
             {upload.data.skipped.length > 0 && (
               <details open>
@@ -122,6 +168,9 @@ export function Participants() {
         )}
       </form>
 
+      {notice && <p role="status">{notice}</p>}
+      {call.isError && <p role="alert">{call.error.message}</p>}
+      {remove.isError && <p role="alert">{remove.error.message}</p>}
       {participants.isError && <p role="alert">{participants.error.message}</p>}
       {participants.data?.length === 0 && <p className="muted">No participants yet.</p>}
       {participants.data && participants.data.length > 0 && (
@@ -130,14 +179,19 @@ export function Participants() {
             <tr>
               <th>Participant</th>
               <th>Status</th>
-              <th>Interview link</th>
+              <th>Payout</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {participants.data.map((p) => (
               <tr key={p.interview_id}>
                 <td>
-                  {p.name || p.external_ref || <span className="muted">No name</span>}
+                  {p.deleted ? (
+                    <span className="muted">Deleted</span>
+                  ) : (
+                    p.name || p.external_ref || <span className="muted">No name</span>
+                  )}
                 </td>
                 <td>
                   {p.status === "invited" || p.status === "in_progress" ? (
@@ -149,17 +203,60 @@ export function Participants() {
                   )}
                 </td>
                 <td>
-                  <button
-                    type="button"
-                    className="quiet"
-                    onClick={() => {
-                      void navigator.clipboard.writeText(p.link).then(() => {
-                        setCopied(p.interview_id);
-                      });
-                    }}
-                  >
-                    {copied === p.interview_id ? "Copied" : "Copy link"}
-                  </button>
+                  {p.payout_status ? (
+                    <span className={`pill payout-${p.payout_status}`}>
+                      {PAYOUT_STATUS[p.payout_status] ?? p.payout_status}
+                    </span>
+                  ) : (
+                    <span className="muted">–</span>
+                  )}
+                </td>
+                <td className="actions">
+                  {!p.deleted && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(p.link).then(() => {
+                          setCopied(p.interview_id);
+                        });
+                      }}
+                    >
+                      {copied === p.interview_id ? "Copied" : "Copy link"}
+                    </button>
+                  )}
+                  {p.has_phone &&
+                    !p.deleted &&
+                    (p.status === "invited" || p.status === "in_progress") && (
+                      <button
+                        type="button"
+                        className="quiet"
+                        disabled={call.isPending}
+                        onClick={() => {
+                          call.mutate(p.interview_id);
+                        }}
+                      >
+                        Call
+                      </button>
+                    )}
+                  {!p.deleted && (
+                    <button
+                      type="button"
+                      className="quiet danger"
+                      disabled={remove.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "Delete this participant from every store? This cannot be undone.",
+                          )
+                        ) {
+                          remove.mutate(p.participant_id);
+                        }
+                      }}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

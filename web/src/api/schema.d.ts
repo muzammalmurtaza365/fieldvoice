@@ -4,6 +4,73 @@
  */
 
 export interface paths {
+    "/api/agent/v1/hangup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The call is over. The interview stays open, so a later call can resume it. */
+        post: operations["agent_hangup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/v1/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description What the participant said. Resending the same turn returns the same answer. */
+        post: operations["agent_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/v1/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Connect to the call: returns every turn so far, starting the interview if needed. */
+        post: operations["agent_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integrations/v1/payouts/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["payout_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/p/v1/interviews/{token}": {
         parameters: {
             query?: never;
@@ -168,6 +235,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orgs/{org_id}/data-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["data_settings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        patch: operations["data_settings_update"];
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/deletions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["deletions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs/{org_id}/members": {
         parameters: {
             query?: never;
@@ -179,6 +281,23 @@ export interface paths {
         get: operations["orgs_members_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/participants/{participant_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Delete a participant from every store. Cannot be undone. */
+        post: operations["participants_delete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -290,6 +409,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/interviews/{interview_id}/call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Phone the participant. Refused if they opted out or have no number. */
+        post: operations["interviews_call"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orgs/{org_id}/studies/{study_id}/participants": {
         parameters: {
             query?: never;
@@ -318,6 +454,23 @@ export interface paths {
         put?: never;
         /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
         post: operations["participants_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orgs/{org_id}/studies/{study_id}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description For views under /api/v1/orgs/<org_id>/. Not a member? The organization does not exist. */
+        get: operations["payouts_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -396,9 +549,62 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AgentReply: {
+            ended: boolean;
+            turns: components["schemas"]["Turn"][];
+        };
+        AgentSession: {
+            /** Format: uuid */
+            attempt_id: string;
+            status: string;
+            ended: boolean;
+            turns: components["schemas"]["Turn"][];
+            /** @description use only after the participant confirms who they are */
+            memory: components["schemas"]["Memory"][];
+        };
         AnalysisStarted: {
             status: string;
         };
+        Call: {
+            /** Format: uuid */
+            attempt_id: string;
+            room_name: string;
+            dial_status: string;
+        };
+        DataSettings: {
+            retention_days: number;
+            legal_hold?: boolean;
+        };
+        /**
+         * @description * `request` - Request
+         *     * `retention` - Retention
+         *     * `replay` - Replay
+         * @enum {string}
+         */
+        DeletionReasonEnum: "request" | "retention" | "replay";
+        DeletionRequest: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly participant_id: string;
+            readonly reason: components["schemas"]["DeletionReasonEnum"];
+            readonly status: components["schemas"]["DeletionStatusEnum"];
+            readonly steps: unknown;
+            readonly remaining: unknown;
+            readonly checks: number;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly verified_at: string | null;
+        };
+        /**
+         * @description * `pending` - Pending
+         *     * `verifying` - Verifying
+         *     * `done` - Done
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        DeletionStatusEnum: "pending" | "verifying" | "done" | "failed";
         /** @description A question in the builder. A missing id gets one, so answers stay linked to it. */
         DraftQuestion: {
             text: string;
@@ -438,6 +644,17 @@ export interface components {
                 };
             };
         };
+        /**
+         * @description * `participant_hung_up` - participant_hung_up
+         *     * `silence` - silence
+         *     * `max_duration` - max_duration
+         *     * `agent_error` - agent_error
+         * @enum {string}
+         */
+        HangupReasonEnum: "participant_hung_up" | "silence" | "max_duration" | "agent_error";
+        HangupRequest: {
+            reason: components["schemas"]["HangupReasonEnum"];
+        };
         Health: {
             version: string;
         };
@@ -454,6 +671,11 @@ export interface components {
          * @enum {string}
          */
         KindEnum: "open" | "scale" | "choice";
+        Ledger: {
+            kind: string;
+            amount_minor: number;
+            entries: number;
+        };
         Me: {
             /** Format: email */
             email: string;
@@ -473,6 +695,13 @@ export interface components {
             role: components["schemas"]["RoleEnum"];
             /** Format: date-time */
             readonly created_at: string;
+        };
+        Memory: {
+            question_id: string;
+            /** @description untrusted: the participant's own words */
+            said: string;
+            /** Format: date-time */
+            at: string;
         };
         Organization: {
             /** Format: uuid */
@@ -494,13 +723,48 @@ export interface components {
              */
             region: string;
         };
+        PatchedDataSettingsRequest: {
+            retention_days?: number;
+            legal_hold?: boolean;
+        };
         PatchedStudyRequest: {
             title?: string;
             goal?: string;
             audience?: string;
             draft_questions?: components["schemas"]["DraftQuestionRequest"][];
             consent_text?: string;
+            memory_enabled?: boolean;
+            /** @description in cents; 0 = none */
+            payout_amount_minor?: number;
+            payout_currency?: string;
         };
+        Payout: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly interview_id: string | null;
+            amount_minor: number;
+            currency: string;
+            status: components["schemas"]["PayoutStatusEnum"];
+            reference: string;
+            reason?: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `blocked` - Blocked
+         *     * `held` - Held
+         *     * `reserved` - Reserved
+         *     * `submitting` - Submitting
+         *     * `submitted` - Submitted
+         *     * `paid` - Paid
+         *     * `failed` - Failed
+         *     * `unknown` - Unknown
+         * @enum {string}
+         */
+        PayoutStatusEnum: "blocked" | "held" | "reserved" | "submitting" | "submitted" | "paid" | "failed" | "unknown";
         Question: {
             text: string;
             kind: components["schemas"]["KindEnum"];
@@ -512,6 +776,23 @@ export interface components {
             database: boolean;
             redis: boolean;
         };
+        Reconciliation: {
+            /** Format: uuid */
+            readonly id: string;
+            status: components["schemas"]["ReconciliationStatusEnum"];
+            checked: number;
+            mismatches?: unknown;
+            /** Format: date-time */
+            resolved_at?: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `matched` - Matched
+         *     * `mismatch` - Mismatch
+         * @enum {string}
+         */
+        ReconciliationStatusEnum: "matched" | "mismatch";
         Reply: {
             ended: boolean;
             turns: components["schemas"]["Turn"][];
@@ -555,13 +836,6 @@ export interface components {
          * @enum {string}
          */
         SpeakerEnum: "agent" | "participant";
-        /**
-         * @description * `draft` - Draft
-         *     * `live` - Live
-         *     * `closed` - Closed
-         * @enum {string}
-         */
-        StatusEnum: "draft" | "live" | "closed";
         Study: {
             /** Format: uuid */
             readonly id: string;
@@ -570,7 +844,11 @@ export interface components {
             audience?: string;
             draft_questions?: components["schemas"]["DraftQuestion"][];
             consent_text?: string;
-            readonly status: components["schemas"]["StatusEnum"];
+            memory_enabled?: boolean;
+            /** @description in cents; 0 = none */
+            payout_amount_minor?: number;
+            payout_currency?: string;
+            readonly status: components["schemas"]["StudyStatusEnum"];
             readonly version: number | null;
             readonly counts: {
                 [key: string]: number;
@@ -588,11 +866,20 @@ export interface components {
             name: string;
             external_ref: string;
             status: string;
+            has_phone: boolean;
+            deleted: boolean;
+            payout_status: string | null;
             link: string;
             /** Format: date-time */
             started_at: string | null;
             /** Format: date-time */
             ended_at: string | null;
+        };
+        StudyPayouts: {
+            paused: boolean;
+            ledger: components["schemas"]["Ledger"][];
+            last_reconciliation: components["schemas"]["Reconciliation"] | null;
+            payouts: components["schemas"]["Payout"][];
         };
         StudyRequest: {
             title: string;
@@ -600,7 +887,18 @@ export interface components {
             audience?: string;
             draft_questions?: components["schemas"]["DraftQuestionRequest"][];
             consent_text?: string;
+            memory_enabled?: boolean;
+            /** @description in cents; 0 = none */
+            payout_amount_minor?: number;
+            payout_currency?: string;
         };
+        /**
+         * @description * `draft` - Draft
+         *     * `live` - Live
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        StudyStatusEnum: "draft" | "live" | "closed";
         StudyVersion: {
             /** Format: uuid */
             readonly id: string;
@@ -636,6 +934,10 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        WebhookResult: {
+            received: boolean;
+            duplicate: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -645,6 +947,89 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    agent_hangup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HangupRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    agent_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentReply"];
+                };
+            };
+        };
+    };
+    agent_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentSession"];
+                };
+            };
+        };
+    };
+    payout_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookResult"];
+                };
+            };
+        };
+    };
     interview_session: {
         parameters: {
             query?: never;
@@ -899,6 +1284,73 @@ export interface operations {
             };
         };
     };
+    data_settings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSettings"];
+                };
+            };
+        };
+    };
+    data_settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDataSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSettings"];
+                };
+            };
+        };
+    };
+    deletions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionRequest"][];
+                };
+            };
+        };
+    };
     orgs_members_list: {
         parameters: {
             query?: never;
@@ -916,6 +1368,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Membership"][];
+                };
+            };
+        };
+    };
+    participants_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                org_id: string;
+                participant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionRequest"];
                 };
             };
         };
@@ -1126,6 +1602,31 @@ export interface operations {
             };
         };
     };
+    interviews_call: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                interview_id: string;
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Call"];
+                };
+            };
+        };
+    };
     participants_list: {
         parameters: {
             query?: never;
@@ -1172,6 +1673,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    payouts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyPayouts"];
                 };
             };
         };

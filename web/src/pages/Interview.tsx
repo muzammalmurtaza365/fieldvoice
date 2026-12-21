@@ -6,6 +6,22 @@ import { api, ApiError, must, type Schemas } from "../api/client";
 
 type Turn = Pick<Schemas["Turn"], "sequence" | "speaker" | "text">;
 
+// The browser's own speech recognition, where it exists. Not in TypeScript's DOM types yet.
+interface Recognition {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+}
+type RecognitionClass = new () => Recognition;
+
+function recognitionClass(): RecognitionClass | undefined {
+  const scope = window as unknown as Record<string, RecognitionClass | undefined>;
+  return scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
+}
+
 function merge(turns: Turn[], more: Turn[]): Turn[] {
   const bySequence = new Map(turns.map((t) => [t.sequence, t]));
   for (const turn of more) bySequence.set(turn.sequence, turn);
@@ -21,6 +37,10 @@ export function InterviewPage() {
   const [endedHere, setEnded] = useState(false);
   const [text, setText] = useState("");
   const bottom = useRef<HTMLLIElement>(null);
+  const [readAloud, setReadAloud] = useState(false);
+  const [listening, setListening] = useState(false);
+  const spoken = useRef(0);
+  const Recognizer = recognitionClass();
 
   const session = useQuery({
     queryKey: ["interview", token],
@@ -32,6 +52,34 @@ export function InterviewPage() {
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
   }, [turns.length]);
+  // Reads each new question aloud, once, when the participant asked for it.
+  const lastAgent = turns.findLast((t) => t.speaker === "agent");
+  useEffect(() => {
+    if (!readAloud || !lastAgent || lastAgent.sequence <= spoken.current) return;
+    spoken.current = lastAgent.sequence;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(new SpeechSynthesisUtterance(lastAgent.text));
+  }, [readAloud, lastAgent]);
+
+  const listen = () => {
+    if (!Recognizer) return;
+    const recognition = new Recognizer();
+    recognition.lang = "en";
+    recognition.interimResults = false;
+    // What was heard goes into the box, so the participant checks it before sending.
+    recognition.onresult = (event) => {
+      const heard = event.results[0]?.[0]?.transcript ?? "";
+      setText((current) => (current ? `${current} ${heard}` : heard));
+    };
+    recognition.onerror = () => {
+      setListening(false);
+    };
+    recognition.onend = () => {
+      setListening(false);
+    };
+    setListening(true);
+    recognition.start();
+  };
 
   const start = useMutation({
     mutationFn: () => must(api.POST("/api/p/v1/interviews/{token}", { params: { path } })),
@@ -43,7 +91,12 @@ export function InterviewPage() {
   const reply = useMutation({
     // Sending the same reply after the same turn twice gives the same answer, so a retry is safe.
     mutationFn: (body: { after: number; text: string }) =>
-      must(api.POST("/api/p/v1/interviews/{token}/reply", { params: { path }, body })),
+      must(
+        api.POST("/api/p/v1/interviews/{token}/reply", {
+          params: { path },
+          body,
+        }),
+      ),
     onMutate: (body) => {
       setTurns((current) =>
         merge(current, [{ sequence: body.after + 1, speaker: "participant", text: body.text }]),
@@ -126,6 +179,27 @@ export function InterviewPage() {
         <li ref={bottom} className="end" aria-hidden />
       </ol>
 
+      {turns.length > 0 && !ended && "speechSynthesis" in window && (
+        <div className="voice">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={readAloud}
+              onChange={(e) => {
+                setReadAloud(e.target.checked);
+                if (!e.target.checked) window.speechSynthesis.cancel();
+              }}
+            />
+            Read questions aloud
+          </label>
+          {Recognizer && (
+            <button type="button" className="quiet" disabled={listening} onClick={listen}>
+              {listening ? "Listening…" : "Answer by voice"}
+            </button>
+          )}
+          {Recognizer && <span className="muted">Uses your browser’s speech service.</span>}
+        </div>
+      )}
       {turns.length > 0 && !ended && (
         <form onSubmit={send} className="composer">
           <label className="grow">

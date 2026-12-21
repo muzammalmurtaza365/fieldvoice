@@ -13,7 +13,12 @@ export function useStudy() {
   const { orgId, studyId, path } = useStudyIds();
   return useQuery({
     queryKey: ["study", orgId, studyId],
-    queryFn: () => must(api.GET("/api/v1/orgs/{org_id}/studies/{study_id}", { params: { path } })),
+    queryFn: () =>
+      must(
+        api.GET("/api/v1/orgs/{org_id}/studies/{study_id}", {
+          params: { path },
+        }),
+      ),
   });
 }
 
@@ -40,6 +45,7 @@ export function StudyLayout() {
         </NavLink>
         <NavLink to={`${base}/participants`}>Participants</NavLink>
         <NavLink to={`${base}/findings`}>Findings</NavLink>
+        <NavLink to={`${base}/payouts`}>Payouts</NavLink>
       </nav>
       <Outlet />
     </>

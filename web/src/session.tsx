@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from "react-router";
 
 import { api, ApiError, must } from "./api/client";
 
@@ -23,7 +23,11 @@ export function Home() {
   if (signedOut(me.error)) return <Navigate to="/sign-in" replace />;
   if (me.isError) return <p role="alert">{me.error.message}</p>;
   const first = me.data.organizations[0];
-  return first ? <Navigate to={`/o/${first.id}`} replace /> : <p>You are not in any organization.</p>;
+  return first ? (
+    <Navigate to={`/o/${first.id}`} replace />
+  ) : (
+    <p>You are not in any organization.</p>
+  );
 }
 
 /** The frame around every signed-in page. */
@@ -66,6 +70,14 @@ export function SignedIn() {
               </option>
             ))}
           </select>
+        )}
+        {organization && (
+          <nav className="links" aria-label="Organization">
+            <NavLink to={`/o/${organization.id}`} end>
+              Studies
+            </NavLink>
+            <NavLink to={`/o/${organization.id}/data`}>Data and privacy</NavLink>
+          </nav>
         )}
         <span className="spacer" />
         <span className="muted">{me.data.email}</span>

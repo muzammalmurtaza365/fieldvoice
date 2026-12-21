@@ -8,9 +8,16 @@ type Study = Schemas["Study"];
 type Question = Schemas["DraftQuestionRequest"];
 type Draft = Pick<Study, "title" | "goal" | "audience" | "consent_text"> & {
   draft_questions: Question[];
+  memory_enabled: boolean;
+  payout_amount_minor: number;
+  payout_currency: string;
 };
 
-const KIND_LABEL = { open: "Open answer", scale: "Scale 1 to 5", choice: "Choice" } as const;
+const KIND_LABEL = {
+  open: "Open answer",
+  scale: "Scale 1 to 5",
+  choice: "Choice",
+} as const;
 
 function draftOf(study: Study): Draft {
   return {
@@ -19,6 +26,9 @@ function draftOf(study: Study): Draft {
     audience: study.audience ?? "",
     consent_text: study.consent_text ?? "",
     draft_questions: study.draft_questions ?? [],
+    memory_enabled: study.memory_enabled ?? false,
+    payout_amount_minor: study.payout_amount_minor ?? 0,
+    payout_currency: study.payout_currency ?? "USD",
   };
 }
 
@@ -44,7 +54,12 @@ function Editor({ study }: { study: Study }) {
   };
   const save = useMutation({
     mutationFn: () =>
-      must(api.PATCH("/api/v1/orgs/{org_id}/studies/{study_id}", { params: { path }, body: draft })),
+      must(
+        api.PATCH("/api/v1/orgs/{org_id}/studies/{study_id}", {
+          params: { path },
+          body: draft,
+        }),
+      ),
     onSuccess: (saved) => {
       // Publishing after a change is a new request, not a retry of the last one.
       setPublishKey(newKey());
@@ -65,7 +80,11 @@ function Editor({ study }: { study: Study }) {
   });
   const close = useMutation({
     mutationFn: () =>
-      must(api.POST("/api/v1/orgs/{org_id}/studies/{study_id}/close", { params: { path } })),
+      must(
+        api.POST("/api/v1/orgs/{org_id}/studies/{study_id}/close", {
+          params: { path },
+        }),
+      ),
     onSuccess: refresh,
   });
   const suggest = useMutation({
@@ -139,6 +158,48 @@ function Editor({ study }: { study: Study }) {
             }}
           />
         </label>
+        <div className="row">
+          <label>
+            Payment per completed interview
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step={0.01}
+              value={draft.payout_amount_minor / 100}
+              onChange={(e) => {
+                setDraft({
+                  ...draft,
+                  payout_amount_minor: Math.round(Number(e.target.value) * 100),
+                });
+              }}
+            />
+          </label>
+          <label>
+            Currency
+            <input
+              value={draft.payout_currency}
+              maxLength={3}
+              size={4}
+              onChange={(e) => {
+                setDraft({
+                  ...draft,
+                  payout_currency: e.target.value.toUpperCase(),
+                });
+              }}
+            />
+          </label>
+          <label className="check grow">
+            <input
+              type="checkbox"
+              checked={draft.memory_enabled}
+              onChange={(e) => {
+                setDraft({ ...draft, memory_enabled: e.target.checked });
+              }}
+            />
+            Remember answers for this person’s next interview (they are asked for consent)
+          </label>
+        </div>
 
         <h2>Questions</h2>
         {draft.draft_questions.length === 0 && (
