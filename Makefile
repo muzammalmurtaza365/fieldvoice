@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help up down logs check contract rehearse
+.PHONY: help up down logs check contract rehearse seed
 
 help: ## Show the commands
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -13,6 +13,9 @@ up: .env ## Build and start everything, then wait until it is healthy
 
 down: ## Stop everything and keep the data
 	docker compose down
+
+seed: ## Add demo organizations, users and interviews (password in backend/.demo-password)
+	docker compose run --rm -T api python manage.py seed_demo --password-file /app/.demo-password
 
 logs: ## Follow the logs
 	docker compose logs --follow

@@ -14,12 +14,15 @@ if [ "$scenario" = build ]; then
       --build-arg "APP_VERSION=r$n" -t "$IMAGE_PREFIX-backend:r$n" . >/dev/null
     printf 'FROM %s\nRUN echo r%s > /usr/share/nginx/html/release.txt\n' "$IMAGE_PREFIX-web:rehearsal-base" "$n" |
       docker build -q -t "$IMAGE_PREFIX-web:r$n" - >/dev/null
+    docker tag "$IMAGE_PREFIX-agent:rehearsal-base" "$IMAGE_PREFIX-agent:r$n"
   done
   # Release 2 as it might go wrong: one that crashes, and one that is not what its tag says.
   printf 'FROM %s\nCMD ["false"]\n' "$IMAGE_PREFIX-backend:r2" | docker build -q -t "$IMAGE_PREFIX-backend:crash" - >/dev/null
   docker tag "$IMAGE_PREFIX-backend:r2" "$IMAGE_PREFIX-backend:mislabelled"
   docker tag "$IMAGE_PREFIX-web:r2" "$IMAGE_PREFIX-web:crash"
   docker tag "$IMAGE_PREFIX-web:r2" "$IMAGE_PREFIX-web:mislabelled"
+  docker tag "$IMAGE_PREFIX-agent:r2" "$IMAGE_PREFIX-agent:crash"
+  docker tag "$IMAGE_PREFIX-agent:r2" "$IMAGE_PREFIX-agent:mislabelled"
   exit
 fi
 

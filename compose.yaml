@@ -22,6 +22,7 @@ x-backend: &backend
     AI_PROVIDER: ${AI_PROVIDER:-fake}
   volumes:
     - ./backend:/app
+    - files:/var/lib/fieldvoice
   init: true
 
 services:
@@ -99,6 +100,22 @@ services:
       start_period: 60s
       start_interval: 2s
 
+  # Answers the fake phone calls with a scripted participant. See agent/.
+  agent:
+    build:
+      context: agent
+      target: dev
+    image: fieldvoice-agent:dev
+    command: ["python", "-m", "fieldvoice_agent.worker"]
+    environment:
+      API_URL: http://api:8000
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./agent:/app
+    depends_on:
+      api: { condition: service_healthy }
+    init: true
+
   web:
     build:
       context: web
@@ -122,3 +139,4 @@ services:
 volumes:
   db:
   redis:
+  files:

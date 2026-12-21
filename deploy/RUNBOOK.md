@@ -8,6 +8,8 @@
 | Roll back | `deploy/release.sh rollback` |
 | See what is live | `deploy/release.sh status` |
 | Recover after a killed deploy | `deploy/release.sh unlock` |
+| Back up the database and deletion log | `deploy/backup.sh` |
+| Prove a backup restores, and deleted people stay deleted | `deploy/restore_drill.sh deploy/backups/<time>.dump` |
 
 Settings are read from `deploy/production.env`; copy `deploy/example.env` to create it.
 
@@ -57,3 +59,24 @@ Run a backfill with `python manage.py backfill <name>`. It works in batches and 
 | Another release is running | Wait. If it was killed, run `unlock` |
 
 An interrupted index build leaves an invalid index. Deploying again rebuilds it.
+
+## Restoring a backup
+
+Restoring brings back people who were deleted after the backup was taken. The deletion log, kept
+outside the database, fixes that:
+
+1. Restore the database (Cloud SQL: point-in-time recovery; one VM: `pg_restore`).
+2. Run `python manage.py replay_deletions` with the release that is live. Everyone in the log is
+   marked deleted at once, and the worker clears and verifies their rows again.
+3. Check the Data and privacy page: every replayed deletion must reach "Deleted and verified".
+
+`deploy/restore_drill.sh` runs steps 1 and 2 against a throwaway database. Run it monthly.
+
+## Payouts and calls
+
+| Situation | What to do |
+|---|---|
+| Reconciliation found a mismatch | Payouts are paused. Compare the references with the provider, fix the cause, then `python manage.py payouts_resolve <run id>` |
+| Stop all payouts now | Set `PAYOUTS_ENABLED=false` and release. New payouts are held, not dropped |
+| Stop all calls now | Set `CALLS_ENABLED=false` (or `INTERVIEWS_ENABLED=false` for every channel) and release |
+| A deletion check failed | The Data and privacy page names the store. Clear it, then requeue `deletion.verify` |

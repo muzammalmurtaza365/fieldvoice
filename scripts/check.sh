@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Runs the checks in parallel, locally and in CI.
-# Usage: scripts/check.sh [backend] [contract] [web] [infra] [security]   (default: all)
+# Usage: scripts/check.sh [backend] [agent] [contract] [web] [infra] [security]   (default: all)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-groups=" ${*:-backend contract web infra security} "
+groups=" ${*:-backend agent contract web infra security} "
 for group in $groups; do
   case "$group" in
-    backend | contract | web | infra | security) ;;
+    backend | agent | contract | web | infra | security) ;;
     *) echo "Unknown check group: $group" >&2; exit 2 ;;
   esac
 done
@@ -72,6 +72,7 @@ check_secrets() {
 services=()
 if wants backend || wants contract || wants security; then services+=(api); fi
 if wants web || wants contract || wants security; then services+=(web); fi
+if wants agent || wants security; then services+=(agent); fi
 if [ ${#services[@]} -gt 0 ]; then docker compose build --quiet "${services[@]}"; fi
 if wants backend; then docker compose up --detach --wait --quiet-pull db redis; fi
 
@@ -80,6 +81,9 @@ if wants backend; then
   run backend-types in_service api 'mypy .'
   run backend-tests in_service api 'MIGRATIONS_IDEMPOTENT=false pytest'
   run migrations in_service api 'python manage.py makemigrations --check --dry-run && python manage.py check_migrations && python manage.py warehouse_migrate --check'
+fi
+if wants agent; then
+  run agent in_service agent 'ruff check . && ruff format --check . && mypy . && pytest -q'
 fi
 if wants contract; then run contract check_contract; fi
 if wants web; then

@@ -2,6 +2,7 @@
 x-backend: &backend
   image: ${IMAGE_PREFIX}-backend:${TAG}
   env_file: ["${ENV_FILE}"]
+  volumes: ["files:/var/lib/fieldvoice"]
   networks: [stack]
   restart: unless-stopped
   init: true
@@ -44,6 +45,18 @@ services:
       start_period: 60s
       start_interval: 2s
 
+  # Calls last minutes: on a deploy the old agent takes no new call and finishes its current one.
+  agent:
+    image: ${IMAGE_PREFIX}-agent:${TAG}
+    environment:
+      API_URL: http://api-${SLOT}:8000
+      REDIS_URL: redis://redis:6379/0
+    networks: [stack]
+    restart: unless-stopped
+    init: true
+    # Longer than the longest call (30 minutes).
+    stop_grace_period: 35m
+
   web:
     image: ${IMAGE_PREFIX}-web:${TAG}
     networks:
@@ -61,3 +74,8 @@ networks:
   stack:
     name: ${STACK}
     external: true
+
+volumes:
+  # Shared by both slots: the deletion log must survive every release.
+  files:
+    name: ${STACK}_files

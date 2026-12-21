@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [backend, contract, web, infra, security]
+        group: [backend, agent, contract, web, infra, security]
     steps:
       # Pinned to a commit (v4.2.2). Confirm the hash against GitHub when the repo is created.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

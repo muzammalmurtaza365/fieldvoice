@@ -206,7 +206,7 @@ deploy() {
   TAG="${1:?Usage: release.sh deploy <tag> [--first]}"
   local first="${2:-}" live="" migrations="" part
   [ -f "$ENV_FILE" ] || die "Missing $ENV_FILE"
-  for part in backend web; do
+  for part in backend web agent; do
     docker image inspect "$IMAGE_PREFIX-$part:$TAG" >/dev/null 2>&1 || die "Image $IMAGE_PREFIX-$part:$TAG does not exist"
   done
   take_lock
