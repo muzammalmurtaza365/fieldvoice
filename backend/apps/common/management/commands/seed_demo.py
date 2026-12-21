@@ -263,10 +263,13 @@ class Command(BaseCommand):
                 "external_ref": messy,
             }
             if n % 3 == 0:
-                row["phone"] = f"+447700900{n:03d}"  # Ofcom's range reserved for fiction
+                # 555-0100 to 555-0199: reserved for fiction, and accepted as valid numbers.
+                row["phone"] = f"+1202555{n % 100 + 100:04d}"
             rows.append(row)
         with transaction.atomic():
             result = import_participants(organization, rows, "GB")
+            if result.skipped:
+                raise CommandError(f"Demo rows were not imported: {result.skipped}")
             interviews = [
                 Interview.objects.create(organization=organization, study=study, participant=p)
                 for p in result.created

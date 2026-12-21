@@ -1,0 +1,15 @@
+name,email,phone,external_ref
+Amira Khan,amira.khan@example.com,+12025550101,crm-2001
+Daniel Okoro,daniel.okoro@example.com,,CRM 2002
+Sofia Rossi,,+12025550103,crm_2003
+Liam Murphy,liam.murphy@example.com,+12025550104, crm 2004
+Hana Sato,hana.sato@example.com,,CRM-2005
+Mateo Silva,,+12025550106,crm2006
+Priya Patel,priya.patel@example.com,+12025550107,CRM_2007
+Noah Becker,noah.becker@example.com,,crm-2008
+Zara Ali,zara.ali@example.com,+12025550109,CRM 2009
+Lucas Martin,lucas.martin@example.com,,crm-2010
+Amira K.,amira.new@example.com,,CRM 2001
+Ella Novak,ella.novak@example.com,not-a-number,crm-2012
+Owen Price,,,crm-2013
+Daniel Okoro,daniel.okoro@example.com,,crm-2002
