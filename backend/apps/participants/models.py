@@ -22,6 +22,11 @@ class Participant(TenantModel):
     deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(db_default=Now(), editable=False)
 
+    class Meta(TenantModel.Meta):
+        indexes: ClassVar = [
+            models.Index(fields=["organization", "external_ref_key"], name="participant_ref_key")
+        ]
+
     def __str__(self) -> str:
         return str(self.id)
 

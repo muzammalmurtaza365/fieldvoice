@@ -108,23 +108,42 @@ def import_participants(
         if found:
             result.existing.append(found.participant)
             continue
+        ref_key = normalise_ref(row.get("external_ref", ""))[:100]
+        same_ref = (
+            Participant.objects.filter(
+                organization=organization, external_ref_key=ref_key, deleted_at__isnull=True
+            ).first()
+            if ref_key
+            else None
+        )
+        if same_ref:
+            # The same person under new contact details: keep the details, never drop them.
+            _add_contacts(organization, same_ref, contacts)
+            result.existing.append(same_ref)
+            continue
         participant = Participant.objects.create(
             organization=organization,
             name_encrypted=encrypt(row["name"]) if row.get("name") else "",
             external_ref=row.get("external_ref", "")[:100],
             # Written alongside external_ref, so new rows never need the backfill.
-            external_ref_key=normalise_ref(row.get("external_ref", ""))[:100],
+            external_ref_key=ref_key,
         )
-        for kind, value, index in contacts:
-            ContactPoint.objects.create(
-                organization=organization,
-                participant=participant,
-                kind=kind,
-                value_encrypted=encrypt(value),
-                value_index=index,
-            )
+        _add_contacts(organization, participant, contacts)
         result.created.append(participant)
     return result
+
+
+def _add_contacts(
+    organization: Organization, participant: Participant, contacts: list[tuple[str, str, str]]
+) -> None:
+    for kind, value, index in contacts:
+        ContactPoint.objects.create(
+            organization=organization,
+            participant=participant,
+            kind=kind,
+            value_encrypted=encrypt(value),
+            value_index=index,
+        )
 
 
 def opt_out(participant: Participant, reason: str) -> None:

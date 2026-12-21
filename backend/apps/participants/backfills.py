@@ -38,4 +38,6 @@ BACKFILLS["participant_external_ref_key"] = Backfill(
     pending=_pending,
     values={"external_ref_key": NORMALISED},
     source=("participants_participant", "external_ref"),
+    # Release C matches participants on the key, so deploys wait until every row has it.
+    required=True,
 )

@@ -79,3 +79,43 @@ def test_new_imports_write_both_columns(make_member) -> None:  # type: ignore[no
     assert person.external_ref == " crm 77 "  # stored as typed
     assert person.external_ref_key == "CRM-77"
     assert fix.is_finished()
+
+
+def test_deploys_wait_for_the_backfill(make_member) -> None:  # type: ignore[no-untyped-def]
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    organization = make_member().organization
+    as_release_a(organization, "crm 5")
+    with pytest.raises(CommandError, match="participant_external_ref_key"):
+        call_command("backfill", check=True)
+    call_command("backfill", "participant_external_ref_key", pause=0)
+    call_command("backfill", check=True)
+
+
+def test_an_import_matches_a_messy_ref_and_keeps_the_new_contact(make_member) -> None:  # type: ignore[no-untyped-def]
+    from apps.participants.models import ContactPoint
+
+    organization = make_member().organization
+    first = import_participants(
+        organization, [{"email": "old@example.com", "external_ref": "crm_0042"}]
+    ).created[0]
+    again = import_participants(
+        organization, [{"email": "new@example.com", "external_ref": " CRM 0042 "}]
+    )
+    assert again.created == []
+    assert again.existing == [first]
+    assert ContactPoint.objects.filter(organization=organization, participant=first).count() == 2
+
+
+def test_an_empty_ref_never_matches(make_member) -> None:  # type: ignore[no-untyped-def]
+    organization = make_member().organization
+    rows = [{"email": "a@example.com"}, {"email": "b@example.com", "external_ref": "  "}]
+    assert len(import_participants(organization, rows).created) == 2
+
+
+def test_refs_never_match_across_organizations(make_member) -> None:  # type: ignore[no-untyped-def]
+    one, two = make_member().organization, make_member().organization
+    import_participants(one, [{"email": "a@example.com", "external_ref": "CRM-1"}])
+    result = import_participants(two, [{"email": "b@example.com", "external_ref": "crm 1"}])
+    assert len(result.created) == 1
