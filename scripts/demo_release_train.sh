@@ -178,6 +178,26 @@ step "Release C: blue/green deploy, now allowed"
 sql "SELECT external_ref AS typed, external_ref_key AS key FROM participants_participant
      WHERE external_ref IN ('nw 9001 ', 'nw_0001_b')"
 
+step "Release C at work: import samples/participants.csv into a live study"
+note "Messy references now match: 'CRM 2001' finds the person imported as 'crm-2001'."
+manage "$C" shell -c '
+import sys
+from django.db import transaction
+from apps.accounts.models import Organization
+from apps.interviews.models import Interview
+from apps.participants.services import import_participants, read_rows
+from apps.studies.models import Study
+org = Organization.objects.get(name="Northwind Transit Research")
+study = Study.objects.get(organization=org, status="live")
+with transaction.atomic():
+    result = import_participants(org, read_rows(sys.stdin.buffer.read()), "US")
+    for person in result.created + result.existing:
+        Interview.objects.get_or_create(organization=org, study=study, participant=person)
+print(f"{len(result.created)} new, {len(result.existing)} matched an existing person, "
+      f"{len(result.skipped)} rejected with a reason, all invited to {study.title!r}")
+' <samples/participants.csv
+note "Those with a phone number have a Call button on the study's Participants tab."
+
 step "Done"
 note "Open $url and sign in as owner.northwind@demo.fieldvoice.test"
 note "The demo password is in deploy/state/$STACK/secret/demo-password"
