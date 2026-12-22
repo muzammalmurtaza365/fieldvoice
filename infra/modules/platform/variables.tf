@@ -19,7 +19,7 @@ variable "environment" {
 }
 
 variable "region" {
-  description = "Region where participant data is stored (open decision, PLAN.md section 2)."
+  description = "Region where participant data is stored (open decision)."
   type        = string
 
   validation {
@@ -139,7 +139,7 @@ variable "db_password_version" {
 }
 
 variable "recording_retention_days" {
-  description = "Days before a recording is deleted by the bucket lifecycle (PLAN.md section 2)."
+  description = "Days before a recording is deleted by the bucket lifecycle."
   type        = number
   default     = 90
 

@@ -1,5 +1,5 @@
 # Datasets only. Tables and views are created by the numbered BigQuery
-# migrations (PLAN.md section 12), never by Terraform.
+# migrations, never by Terraform.
 locals {
   datasets = {
     raw       = "fieldvoice_raw"

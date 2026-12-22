@@ -6,7 +6,7 @@ from django.db.models.functions import Now
 
 
 class IdempotencyKey(models.Model):
-    """A request that created something, and the response it got. See PLAN.md section 6."""
+    """A request that created something, and the response it got."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     # "org:<id>" or "user:<id>": the same key from two callers never collides.
@@ -71,7 +71,7 @@ class OutboxMessage(models.Model):
 
 
 class AuditEvent(models.Model):
-    """Access to transcripts and exports. See PLAN.md section 10."""
+    """Access to transcripts and exports."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid7, editable=False)
     organization = models.ForeignKey("accounts.Organization", on_delete=models.CASCADE)

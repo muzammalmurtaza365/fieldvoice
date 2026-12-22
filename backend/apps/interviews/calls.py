@@ -1,4 +1,4 @@
-"""Outbound calls. The only code that can dial. See PLAN.md sections 6 and 11.
+"""Outbound calls. The only code that can dial.
 
 dial() locks the phone number, checks suppression and commits the attempt as "dialing" in one
 transaction, and only then contacts the provider. opt_out() takes the same lock, so an opt-out

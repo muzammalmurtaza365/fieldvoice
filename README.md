@@ -1,6 +1,6 @@
 # FieldVoice
 
-Voice AI research platform. [PLAN.md](PLAN.md) explains the design and the build phases.
+Voice AI research platform.
 
 You need Docker and `make`; nothing else has to be installed.
 

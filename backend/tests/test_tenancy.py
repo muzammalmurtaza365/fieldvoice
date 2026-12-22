@@ -22,7 +22,7 @@ def org_urls(patterns: list[URLPattern | URLResolver], prefix: str = "") -> list
 
 @pytest.mark.django_db
 def test_every_organization_endpoint_hides_other_organizations(make_member) -> None:  # type: ignore[no-untyped-def]
-    """PLAN.md: every endpoint proves another organization gets a 404."""
+    """Every endpoint proves another organization gets a 404."""
     from apps.studies.models import Study
 
     outsider = make_member()

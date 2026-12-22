@@ -1,4 +1,4 @@
-"""Payout provider webhooks: verify, store once, then act. See PLAN.md section 6.
+"""Payout provider webhooks: verify, store once, then act.
 
 Signature: "X-Payout-Signature: t=<unix time>,v1=<hex HMAC-SHA256 of '<t>.<raw body>'>".
 Old timestamps are refused, so a captured request cannot be replayed later.

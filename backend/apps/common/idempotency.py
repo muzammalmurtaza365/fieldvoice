@@ -1,4 +1,4 @@
-"""Idempotency-Key handling for POST endpoints that create something. See PLAN.md section 6."""
+"""Idempotency-Key handling for POST endpoints that create something."""
 
 import functools
 import hashlib

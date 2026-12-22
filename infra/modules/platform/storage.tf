@@ -72,8 +72,8 @@ resource "google_storage_bucket" "exports" {
   }
 }
 
-# Record of deletions kept outside the database, replayed after any restore
-# (PLAN.md section 11, step 4). Holds opaque ids only, never personal data.
+# Record of deletions kept outside the database, replayed after any restore.
+# Holds opaque ids only, never personal data.
 # The retention policy stops anyone, the app included, removing a record early.
 resource "google_storage_bucket" "deletion_log" {
   project                     = var.project_id

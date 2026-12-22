@@ -3,7 +3,7 @@ variable "project_id" {
   type        = string
 }
 
-# No default: the data region is an open decision in PLAN.md section 2.
+# No default: the data region is an open decision.
 variable "region" {
   description = "Region where participant data is stored."
   type        = string

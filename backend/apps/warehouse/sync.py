@@ -1,4 +1,4 @@
-"""Copy completed interviews to the warehouse. See PLAN.md section 11.
+"""Copy completed interviews to the warehouse.
 
 Runs from the outbox, so a warehouse outage only delays exports: interviews carry on, and the
 message is retried with backoff. A daily reconciliation re-sends anything still missing.

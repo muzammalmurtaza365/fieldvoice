@@ -168,7 +168,7 @@ def choice(name: str, default: str, allowed: set[str]) -> str:
 # Phone calls. "fake" places no call: it hands the call to the local agent with a scripted voice.
 TELEPHONY_PROVIDER = choice("TELEPHONY_PROVIDER", "fake", {"fake"})
 CALLS_ENABLED = os.environ.get("CALLS_ENABLED", "true").lower() == "true"
-# With a real provider, calls go only to these numbers until launch (PLAN.md phase 4 gate).
+# With a real provider, calls go only to these numbers until launch.
 CALL_ALLOWED_NUMBERS = {n for n in os.environ.get("CALL_ALLOWED_NUMBERS", "").split(",") if n}
 AGENT_TOKEN_MAX_AGE = 2 * 3600
 

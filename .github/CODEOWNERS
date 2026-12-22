@@ -1,4 +1,4 @@
-# Changes to these paths need the owner's approval. See PLAN.md section 12.
+# Changes to these paths need the owner's approval.
 # Enabled once the repository exists: replace OWNER with the owner's GitHub username,
 # remove the leading "# ", and turn on "Require review from Code Owners" for main.
 # /backend/apps/*/migrations/    OWNER

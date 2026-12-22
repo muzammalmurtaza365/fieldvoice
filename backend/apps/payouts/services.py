@@ -1,4 +1,4 @@
-"""Payouts for verified completed interviews. See PLAN.md section 13.
+"""Payouts for verified completed interviews.
 
 Only evaluate() creates a payout, and only from the interview.completed event: neither the agent
 nor the AI can start one. Every step checks state first, so a retried job never pays twice, and

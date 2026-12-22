@@ -8,7 +8,7 @@ from apps.common.tenancy import TenantModel
 
 
 class DeletionRequest(TenantModel):
-    """Deleting one participant from every store, then proving it. See PLAN.md section 11.
+    """Deleting one participant from every store, then proving it.
 
     Holds ids only. participant_id is not a foreign key, so the record outlives the person.
     """

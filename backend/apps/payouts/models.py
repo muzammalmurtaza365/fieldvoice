@@ -8,7 +8,7 @@ from apps.common.tenancy import TenantModel, TenantQuerySet
 
 
 class Payout(TenantModel):
-    """Money for one verified completed interview. A state machine; see PLAN.md section 13.
+    """Money for one verified completed interview. A state machine.
 
     blocked                                    not eligible; final, with the reason
     held -> reserved                           waiting for a pause or a limit to clear

@@ -1,4 +1,4 @@
-"""The voice agent's API, version 1. See PLAN.md section 4, rule 2.
+"""The voice agent's API, version 1.
 
 The agent has no database access. Each call gets a token for one attempt, sent as
 "Authorization: Bearer <token>". Old agents keep calling during a deploy, so fields are only ever

@@ -1,4 +1,4 @@
-"""Verified deletion across every store, and scheduled retention. See PLAN.md section 11.
+"""Verified deletion across every store, and scheduled retention.
 
 1. request_deletion marks the participant deleted, which at once blocks calls, exports and
    memory reads, and records a DeletionRequest.

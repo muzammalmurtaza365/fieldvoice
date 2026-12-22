@@ -1,4 +1,4 @@
-"""Numbered BigQuery migrations in backend/warehouse/migrations. See PLAN.md section 12.
+"""Numbered BigQuery migrations in backend/warehouse/migrations.
 
 Each file holds one statement, because BigQuery cannot roll back a group of DDL statements, and
 must be safe to run again, because the ledger row is written after the statement.

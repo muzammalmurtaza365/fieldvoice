@@ -1,13 +1,13 @@
 # Infrastructure (Terraform)
 
-**Nothing here has been applied.** No Google Cloud project exists yet; the data region is an open decision (PLAN.md section 2).
+**Nothing here has been applied.** No Google Cloud project exists yet; the data region is an open decision.
 
 `modules/platform` holds one environment; `staging/` and `production/` call it with their own sizes, project and state.
 
 **Terraform owns:** APIs, VPC, subnet, private services access, Cloud NAT, firewall, the web VM and its static IP, the VM service account and its least-privilege roles, Cloud SQL (PostgreSQL 18, private IP only, PITR, 30 backups), the recordings, exports and deletion-log buckets, the BigQuery datasets, KMS keys, Secret Manager secrets (containers), Artifact Registry, alerts and the uptime check.
 
 **Terraform does not own:**
-- BigQuery tables and views: the numbered BigQuery migrations create them (PLAN.md section 12).
+- BigQuery tables and views: the numbered BigQuery migrations create them.
 - The live blue/green slot: the nginx config on the VM is the only record of it.
 - Secret values: added with `gcloud secrets versions add`, so they never enter state. The Cloud SQL password is read from Secret Manager at apply time as an ephemeral value and sent write-only.
 - The app deploy itself: `deploy/` does that over SSH through IAP.
@@ -23,7 +23,7 @@
 
 ## Changes
 
-- Every change goes through `plan -out` and owner review (PLAN.md section 12). CI only runs `fmt`, `init -backend=false` and `validate`.
+- Every change goes through `plan -out` and owner review. CI only runs `fmt`, `init -backend=false` and `validate`.
 - Rotate the DB password: add a secret version, raise `db_password_version`, plan, apply.
 - SQL instance, buckets, datasets and keys have `prevent_destroy`; Cloud SQL and the VM also have deletion protection.
 - The deletion-log bucket's retention policy is **not locked**. Locking is irreversible; the owner decides when.

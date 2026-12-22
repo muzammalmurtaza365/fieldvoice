@@ -1,7 +1,7 @@
 """The phone line: speech to text, text to speech, and the call itself, behind one interface.
 
 The production line joins a LiveKit room and uses the chosen STT and TTS vendors (not yet
-chosen: PLAN.md section 2). ScriptedLine is the fake: no audio, no network, no cost.
+chosen). ScriptedLine is the fake: no audio, no network, no cost.
 """
 
 import re

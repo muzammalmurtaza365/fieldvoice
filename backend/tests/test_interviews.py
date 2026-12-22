@@ -1,4 +1,4 @@
-"""Scripted participants. The evaluation set from PLAN.md section 7, run against the fake AI."""
+"""Scripted participants. The evaluation set, run against the fake AI."""
 
 from typing import Any
 
