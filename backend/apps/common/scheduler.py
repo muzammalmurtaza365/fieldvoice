@@ -27,7 +27,7 @@ def clean_up() -> None:
 
 
 def _jobs() -> list[tuple[int, Callable[[], object]]]:
-    from apps.interviews.calls import reconcile_dialing
+    from apps.interviews.calls import end_abandoned, reconcile_dialing
     from apps.lifecycle.services import apply_retention
     from apps.participants.memory import forget_expired
     from apps.payouts import services as payouts
@@ -38,6 +38,7 @@ def _jobs() -> list[tuple[int, Callable[[], object]]]:
         (30, payouts.sync),
         (60, payouts.release_held),
         (60, reconcile_dialing),
+        (60, end_abandoned),
         (3600, clean_up),
         (3600, payouts.reconcile),
         (6 * 3600, sync.reconcile),

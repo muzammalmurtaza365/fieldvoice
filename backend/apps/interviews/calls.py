@@ -27,6 +27,10 @@ from apps.studies.models import Study
 logger = logging.getLogger(__name__)
 AGENT_SALT = "agent-call"
 STUCK_AFTER = timedelta(minutes=2)
+# A placed call the agent never joined. Ended, so the person can be called again.
+UNANSWERED_AFTER = timedelta(minutes=3)
+# Longer than the agent's own limit (30 minutes): an agent that died mid-call never says so.
+LONGEST_CALL = timedelta(minutes=35)
 
 
 class CannotCall(Exception):
@@ -160,3 +164,22 @@ def reconcile_dialing() -> int:
             _record(attempt, DialStatus.NOT_PLACED, ended=True)
         settled += 1
     return settled
+
+
+def end_abandoned() -> int:
+    """End phone calls no agent is running: never joined, or past the longest possible call.
+
+    Without this a dead call stays open, and every later Call click returns it instead of
+    dialling. The interview keeps its turns; a new call resumes it.
+    """
+    now = timezone.now()
+    open_calls = CallAttempt.unscoped.filter(
+        channel=CallAttempt.Channel.PHONE, dial_status=DialStatus.PLACED, ended_at__isnull=True
+    )
+    never_joined = open_calls.filter(started_at__lt=now - UNANSWERED_AFTER, turn__isnull=True)
+    too_long = open_calls.filter(started_at__lt=now - LONGEST_CALL)
+    # The conditions are checked again in the UPDATE, so an agent joining now is never cut off.
+    ended: int = never_joined.update(ended_at=now) + too_long.update(ended_at=now)
+    if ended:
+        logger.info("event=calls_abandoned count=%s", ended)
+    return ended

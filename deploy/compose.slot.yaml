@@ -10,6 +10,9 @@ x-backend: &backend
 services:
   api:
     <<: *backend
+    environment:
+      # The agent calls this slot's API by its alias, so the alias must be an allowed host.
+      INTERNAL_HOSTS: api-${SLOT}
     networks:
       stack: { aliases: ["api-${SLOT}"] }
     stop_grace_period: 40s

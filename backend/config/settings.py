@@ -31,6 +31,9 @@ if not DEBUG and (
 # The release this process runs. Blue/green checks it before switching traffic.
 APP_VERSION = required("APP_VERSION")
 ALLOWED_HOSTS = [host for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if host]
+# Names this API is reached by inside the stack, such as "api-blue" for the agent. Set per slot
+# by deploy/compose.slot.yaml, so the operator's DJANGO_ALLOWED_HOSTS stays public names only.
+ALLOWED_HOSTS += [host for host in os.environ.get("INTERNAL_HOSTS", "").split(",") if host]
 
 INSTALLED_APPS = [
     "django.contrib.auth",

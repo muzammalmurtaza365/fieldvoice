@@ -234,3 +234,38 @@ def test_an_out_of_step_agent_gets_the_transcript(live_study) -> None:  # type: 
     response = agent.reply(7, "yes")
     assert response.status_code == 409
     assert [t["sequence"] for t in response.json()["turns"]] == [1]
+
+
+def age(attempt: CallAttempt, minutes: int) -> None:
+    CallAttempt.unscoped.filter(id=attempt.id).update(
+        started_at=timezone.now() - timedelta(minutes=minutes)
+    )
+
+
+def test_a_call_the_agent_never_joined_ends_and_can_be_placed_again(live_study) -> None:  # type: ignore[no-untyped-def]
+    _, _, invite = live_study
+    interview = with_phone(invite()[0])
+    first = calls.dial(interview)
+    age(first, 2)
+    assert calls.end_abandoned() == 0  # the agent may still be on its way
+    age(first, 4)
+    assert calls.end_abandoned() == 1
+    first.refresh_from_db()
+    assert first.ended_at is not None
+    second = calls.dial(interview)
+    assert second.id != first.id
+    assert second.dial_status == "placed"
+    assert calls.end_abandoned() == 0  # running it again changes nothing
+
+
+def test_a_call_under_way_is_left_alone_until_it_outlives_any_call(live_study) -> None:  # type: ignore[no-untyped-def]
+    _, _, invite = live_study
+    interview = with_phone(invite()[0])
+    attempt = calls.dial(interview)
+    Agent(calls.agent_token(attempt)).session()  # the agent joined: the opening turn exists
+    age(attempt, 20)
+    assert calls.end_abandoned() == 0
+    age(attempt, 36)
+    assert calls.end_abandoned() == 1
+    interview.refresh_from_db()
+    assert interview.status not in Interview.ENDED  # a new call resumes it
